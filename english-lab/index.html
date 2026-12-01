@@ -55,7 +55,7 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outli
 @media(max-width:420px){.el-sense-row{grid-template-columns:68px minmax(0,1fr);gap:8px}.el-compact .el-sense-row{grid-template-columns:55px minmax(0,1fr)}}
 
 </style></head>
-<body><div class="shell"><div style="padding:10px 2px 2px"><a href="../" target="_self" style="color:#a8c7ff;text-decoration:none;font-weight:700;font-size:13px;display:inline-flex;align-items:center;min-height:38px">← USCPA Word Labへ戻る</a></div><header class="top"><div class="logo">E.</div><div><strong>ENGLISH LAB</strong><small>Build your English. Every day.</small></div><div class="streak" id="streak">🔥 0日</div></header><main id="app"></main></div><nav class="nav"><button data-page="home" class="active"><span>⌂</span>ホーム</button><button data-page="study"><span>▣</span>学習</button><button data-page="library"><span>▤</span>単語帳</button><button data-page="settings"><span>⚙</span>設定</button></nav><div class="toast" id="toast"></div>
+<body><div class="shell"><div style="padding:10px 2px 2px"><a href="../" target="_self" style="color:#a8c7ff;text-decoration:none;font-weight:700;font-size:13px;display:inline-flex;align-items:center;min-height:38px">← USCPA Word Labへ戻る</a> <a id="fluency-link" href="../fluency/" style="display:inline-flex;align-items:center;min-height:44px;padding:4px 12px;color:inherit;font-weight:700">FLUENCY LAB →</a></div><header class="top"><div class="logo">E.</div><div><strong>ENGLISH LAB</strong><small>Build your English. Every day.</small></div><div class="streak" id="streak">🔥 0日</div></header><main id="app"></main></div><nav class="nav"><button data-page="home" class="active"><span>⌂</span>ホーム</button><button data-page="study"><span>▣</span>学習</button><button data-page="library"><span>▤</span>単語帳</button><button data-page="settings"><span>⚙</span>設定</button></nav><div class="toast" id="toast"></div>
 <script>
 "use strict";
 var DBKEY="english-lab-2026-11-v1", FREQ="https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt", EJ="https://raw.githubusercontent.com/kujirahand/EJDict/master/", TOTAL=6500;
@@ -566,4 +566,4 @@ const elPrevQList=qList;
 qList=function(){return qualityMode==='core'?qWords().filter(x=>!elCoreManual[dkey(x.term)]&&!elNormalizeSenses(qEntry(x)?.coreSenses).length):elPrevQList()};
 
 render();warmDictionary();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(function(){});
-</script></body></html>
+</script><script src="../bridge.js"></script></body></html>

@@ -1,0 +1,165 @@
+import {units,modes,scenarios,stories} from './material.js';
+const KEY='fluency-lab-v1', GENERAL='english-lab-2026-11-v1', CPA='uscpa-wordlab-v1', DAY=86400000;
+const backupKeys=[KEY,GENERAL,CPA,'english-lab-current-session-v1','english-lab-retention-v1','uscpa-wordlab-retention-v1','uscpa-wordlab-study-session-v2','uscpa-wordlab-study-contexts-v3','uscpa-wordlab-speech-rate-v1'];
+const fresh=()=>({version:1,theme:'system',minutes:10,help:'auto',level:'A1',added:[],log:[],review:{},session:null,exams:[],first:Date.now()});
+const state=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'));
+const $=s=>document.querySelector(s), view=$('#view');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.normalize('NFKC').trim().toLowerCase().replace(/[.,?!]/g,'').replace(/\s+/g,' ');
+const btn=(a,label,v='',primary=false)=>'<button data-a="'+a+'" data-v="'+esc(v)+'" class="'+(primary?'primary':'')+'">'+esc(label)+'</button>';
+const options=(list,selected)=>list.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(t)+'</option>').join('');
+const title=(s,t='')=>'<h2>'+esc(s)+'</h2>'+(t?'<p class="sub">'+esc(t)+'</p>':'');
+const block=html=>'<section>'+html+'</section>';
+const all=()=>units.concat(state.added),levels=['A1','A2','B1','B2'];
+window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{Object.assign(state,JSON.parse(e.newValue));if(!state.session&&page==='study')page='home';draw()}catch{}}});
+const skill=m=>m==='grammar'?'文法':modes[m][1];
+const sum=a=>a.reduce((s,v)=>s+v,0);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{note('端末に保存できません。画面を閉じる前にバックアップしてください。')}}
+let timer;
+function note(s){$('#notice').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#notice').textContent='',6000)}
+const tabs={home:'今日',map:'教材',review:'復習',insight:'分析',tools:'設定・連携'};
+let page='home';
+function draw(){
+ document.documentElement.dataset.theme=state.theme;$('#theme').value=state.theme;
+ $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>btn('page',v,k).replace('<button','<button aria-current="'+(page===k)+'"')).join('');
+ view.innerHTML=({home,map,review,insight,tools,study}[page])();
+}
+function due(){return Object.entries(state.review).filter(([,x])=>x.due<=Date.now()).sort((a,b)=>a[1].due-b[1].due)}
+function home(){const s=state.session;return (s?block(title('前回の続き',s.name+' · '+(s.i+1)+' / '+s.cards.length)+btn('resume','学習を再開','',true)):'')+block(title('今日のメニュー','学習時間とレベルに合わせて、読む・聞く・話す・書く練習を組み合わせます。')+'<div class="row"><label>学習時間　<select id="minutes">'+options([5,10,15,20,25,30].map(n=>[n,n+' 分']),state.minutes)+'</select></label><label>レベル　<select id="level">'+options(levels.map((l,i)=>[l,l+' · '+['基礎','日常','実務入門','応用'][i]]),state.level)+'</select></label></div>'+btn('daily','メニューを始める','',true))+block(title('実力測定',examDue()?'初見の4技能チェックを受けられます。':'次回は '+new Date(nextExam()).toLocaleDateString('ja-JP')+' からです。')+(examDue()?btn('exam',state.exams.length?'4週間チェック':'初回チェック'):'')+'<p class="minor">初回を基準に、受検後28日ごとに新しい課題で変化を確認します。</p>')}
+function map(){return block(title('Grammar Map','基礎から応用へ。文の形と意味の関係を、例文と練習で確認します。')+levels.map(l=>'<h3>'+l+'</h3><div class="grid">'+all().map((u,i)=>u[0]===l?btn('unit',u[1],i):'').join('')+'</div>').join('<hr>'))+block(title('目的別の練習')+'<div class="grid">'+Object.entries(modes).filter(([k])=>k!=='grammar').map(([k,v])=>btn('mode',v[0],k)).join('')+'</div>')+block(title('登録語で練習')+wordPanel())}
+function vocab(){
+ const words=[];
+ for(const k of [GENERAL,CPA]){let d=JSON.parse(localStorage.getItem(k)||'null'),list=d?[...(d.words||[]),...(d.phrases||[])]:JSON.parse(sessionStorage.getItem('fluency-seed-'+k)||'[]');
+ for(const w of list)if(w.term&&w.ja)words.push({term:w.term,ja:w.ja,example:typeof w.example==='string'?w.example:'',translation:typeof w.translation==='string'?w.translation:'',source:k===CPA?'USCPA':'English'})}
+ return words
+}
+function wordPanel(){return '<label>英単語・日本語で検索<input id="search" placeholder="例：invoice"></label><div id="matches">'+matches('')+'</div>'}
+function matches(q){const list=vocab();return list.map((w,i)=>({...w,i})).filter(w=>(w.term+' '+w.ja).toLowerCase().includes(q.trim().toLowerCase())).slice(0,12).map(w=>btn('word',w.term+' · '+w.source,w.i)).join(' ')||'<p>単語帳から「FLUENCY LAB →」を開くと、初期語彙も選べます。</p>'}
+const card=(m,u,extra={})=>({m,u,...extra});
+function key(c){return JSON.stringify([c.m,c.u,c.word?.term||'',c.scene??null])}
+function candidates(){return all().map((u,i)=>u[0]===state.level?i:-1).filter(i=>i>=0)}
+function pick(m,index=0){let pool=candidates();const last=i=>state.review[key(card(m,i))]?.at||0;pool.sort((a,b)=>last(a)-last(b));return card(m,pool[index%pool.length],m==='business'?{scene:(state.log.filter(x=>x.m===m).length+index)%4}:{})}
+function daily(){const count=Math.max(3,Math.round(state.minutes/2)),cards=[],recent=state.log.slice(-40),strands=['input','output','form','fluency'];
+ const pending=due().filter(([,r])=>all()[r.c.u]?.[0]===state.level);
+ if(pending.length)cards.push({...pending[0][1].c});
+ while(cards.length<count){
+ const lastExam=state.exams.at(-1)?.results||[];
+ const weakness=m=>{const r=lastExam.find(r=>skill(r.m)===skill(m));return r?1-r.score:0};
+ const weight=s=>-Math.max(...Object.keys(modes).filter(m=>modes[m][2]===s).map(weakness))*.5+recent.filter(x=>modes[x.m][2]===s).length*.15+cards.filter(c=>modes[c.m][2]===s).length;
+ const strand=strands.slice().sort((a,b)=>weight(a)-weight(b))[0];
+ const cost=m=>{let logs=recent.filter(x=>x.m===m);return -weakness(m)*.65+(logs.length?sum(logs.map(x=>x.score))/logs.length:.45)+logs.length*.04+cards.filter(c=>c.m===m).length*2};
+ const m=Object.keys(modes).filter(m=>modes[m][2]===strand).sort((a,b)=>cost(a)-cost(b))[0];cards.push(pick(m,cards.filter(c=>c.m===m).length))
+ }return cards}
+function start(name,cards,exam=false){if(!cards.length)return note('対象の問題がありません');if(state.session&&!confirm('進行中のメニューを終了して切り替えますか？ 完了済みの練習記録は残ります。'))return;
+ state.session={name,cards:cards.map(c=>({...c,seed:c.seed??Math.floor(Math.random()*1e8)})),i:0,exam};page='study';save();draw()}
+function descriptor(c){const u=all()[c.u], word=c.word;
+ if(c.exam)return c.task;
+ if(word?.example&&c.m==='reading')return {text:word.example,prompt:'登録例文の主語と動詞を見つけ、文全体を自分の言葉で説明してください。',answer:(word.translation||word.ja)+'\n注目する語：'+word.term};
+ if(word){const lead='登録語 “'+word.term+'”';return {prompt:({grammar:lead+' を使って一文を作り、主語と動詞を示しましょう。',reading:'Read the request. What should you explain?',writing:lead+' を使い、仕事で使える一文を書いてください。',speaking:lead+' の意味や使用場面を英語で説明してください。'})[c.m],text:c.m==='reading'?'A colleague asks, “What does '+word.term+' mean in this document?” Explain the term in context.':'',answer:c.m==='reading'?'Explain what '+word.term+' means in the document.':word.term+' · '+word.ja+'\n語が文の意味に合っているか、主語と動詞があるかを確認。',hint:word.ja}}
+ const scene=scenarios[c.scene??0];
+ const base={hint:u[4],answer:u[3],audio:u[3]};
+ switch(c.m){
+ case 'grammar':return {...base,prompt:u[1]+'を使って表現してください。',text:u[4],answer:u[5]+'\n'+u[2]};
+ case 'pattern':return {...base,prompt:'例文を音読し、一部を自分の仕事に置き換えてもう一度言いましょう。',text:u[3],answer:u[5]+'\n元の文と置き換えた文を、続けて言えるか確認。'};
+ case 'reading':return {...base,prompt:u[6],text:u[9],choices:[u[7],u[8]],answer:u[7]+'\n'+u[5]+'\n'+u[2]};
+ case 'listening':return {...base,prompt:u[6]+'　聞いた一文をリピートしてから選びましょう。',audio:u[9],choices:[u[7],u[8]],answer:u[7]+'\n'+u[9]};
+ case 'speaking':return {...base,prompt:'まず英語で言い、続けて自分の状況を一文加えましょう。',text:u[4]};
+ case 'builder':return {...base,prompt:'語句を順番にタップして英文を組み立てましょう。',text:u[4],parts:u[5].split(' / ')};
+ case 'immersion':if(c.u===all().findIndex(item=>item[0]===u[0])){const [name,text,prompt,answer]=stories[u[0]];return {text,audio:text,prompt:name+' · '+prompt,answer}}return {...base,prompt:'Read or listen. Summarize the main point in one sentence.',text:u[9],audio:u[9],answer:u[3]+'\nこの出来事の要点を自分の言葉で言えたか確認。'};
+ case 'business':return {...base,prompt:scene[0]+' · '+scene[3],text:scene[1],audio:scene[1],follow:scene[2],answer:['I will take the bus. I expect to arrive around ten.','I will check the invoice against the purchase order. Could you send me a copy?','We need to verify the terms. Please send the signed copy through our secure portal by Friday.','Let’s ship the available items first. I will email the client an update this afternoon.'][c.scene??0]};
+ default:return {...base,prompt:u[10],answer:u[3]+'\n意図が伝わるか、文の形と時制を確認。'}
+ }}
+function shuffled(a,offset){let b=[...a];for(let i=b.length-1;i>0;i--){offset=(offset*1664525+1013904223)>>>0;let j=offset%(i+1);[b[i],b[j]]=[b[j],b[i]]}return b}
+function help(c){const u=state.review[key(c)];return state.help==='ja'||(state.help==='auto'&&(!u||u.streak<2))}
+function study(){let s=state.session;if(!s)return home();let c=s.cards[s.i],d=descriptor(c),checked=!!c.checked,locked=c.score!=null;
+ const choices=d.choices?shuffled(d.choices,c.seed):null;
+ return block('<small>'+esc(s.name)+' · '+(s.i+1)+' / '+s.cards.length+'</small><progress max="'+s.cards.length+'" value="'+s.i+'"></progress>'+title(modes[c.m][0],d.prompt)+(d.text?'<p class="english">'+esc(d.text)+'</p>':'')+(d.audio?btn('audio','音声を聞く'):'')+(d.follow?(c.follow?'<blockquote>'+esc(d.follow)+'</blockquote>':btn('follow','返答後、相手の次の発言へ')):'')+
+ (!s.exam&&d.hint&&d.hint!==d.text?'<details '+(help(c)&&c.m!=='listening'?'open':'')+'><summary>日本語ヒント</summary>'+esc(d.hint)+'</details>':'')+
+ (choices?'<div class="row">'+choices.map(v=>btn('choice',(c.choice===v?'✓ ':'')+v,v).replace('<button','<button '+(checked?'disabled':''))).join('')+'</div>':'')+
+ (d.parts&&!checked?'<div class="row">'+shuffled(d.parts.map((p,i)=>i),c.seed).map(i=>btn('part',d.parts[i],i).replace('<button','<button '+((c.used||[]).includes(i)?'disabled':''))).join('')+btn('undo','一語句戻る')+'</div>':'')+
+ (!choices?'<label>'+(['speaking','business','pattern'].includes(c.m)?'発話メモ（任意）':'自分の英文・回答')+'<textarea id="draft" '+(checked||d.parts?'readonly':'')+'>'+esc(c.draft||'')+'</textarea></label>':'')+
+ (!checked?btn('check',s.exam?'回答を確定':'答えを確認','',true):'<div class="answer">'+esc(d.answer)+'</div>'+(locked?'<p>記録済み · '+Math.round(c.score*100)+'%</p>'+btn('next','次へ','',true):'<p>意味が伝わり、目標の表現を使えましたか？</p><div class="row">'+btn('grade','再練習','0')+btn('grade','補助があれば言えた','0.5')+btn('grade','自力でできた','1',true)+'</div>'))+
+ '<hr><div class="row">'+btn('prev','前の問題').replace('<button','<button '+(s.i===0?'disabled':''))+btn('skip','スキップ')+btn('pause','中断して保存')+'</div>')+
+ (!s.exam?'<details class="box"><summary>単語帳に登録</summary>'+transferForm()+'</details><details class="box"><summary>ChatGPTで練習</summary>'+coach(c)+'</details>':'')}
+function transferForm(){return '<label>英単語<input id="term" maxlength="160"></label><label>日本語の意味<input id="ja" maxlength="300"></label><label>登録先<select id="dest">'+options([[GENERAL,'ENGLISH LAB'],...['FAR','AUD','REG','TCP'].map(s=>[s,'USCPA · '+s])],GENERAL)+'</select></label>'+btn('transfer','単語帳に追加')}
+function coach(c){return '<label>練習の種類<select id="coachType">'+options([['添削','英文添削'],['解析','構文解析'],['会話','英会話ロールプレイ']],'添削')+'</select></label>'+btn('coach','プロンプトを作る')+'<div id="prompt"></div>'}
+function promptBox(text){return '<textarea id="copyText" readonly>'+esc(text)+'</textarea><div class="row">'+btn('copy','コピー')+'<a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く ↗</a></div>'}
+function review(){const entries=Object.values(state.review),errors=entries.filter(x=>x.misses>0&&x.streak<2);
+ return block(title('Review',due().length+' 件が復習期限です。答えを思い出してから確認しましょう。')+btn('due','期限が来た問題を復習'))+block(title('Personal Error Bank',errors.length+' 件の再練習候補。連続2回の自力正解で一覧を卒業します。')+errors.map(r=>'<p>'+esc(modes[r.c.m][0]+' · '+(r.c.word?.term||all()[r.c.u][1]))+' '+(r.lastAnswer?'<small>前回の回答：'+esc(r.lastAnswer)+'</small>　':'')+btn('retry','再練習',key(r.c))+'</p>').join(''))}
+function insight(){const logs=state.log;return block(title('Insights','直近28日の練習結果。選択・並べ替えは自動採点、自由回答・発話は自己評価です。')+['読解','聴解','発話','作文','文法'].map(sk=>{const a=logs.filter(x=>skill(x.m)===sk&&x.at>Date.now()-28*DAY);return '<p><b>'+sk+'</b>　'+a.length+' 回　'+(a.length?Math.round(sum(a.map(x=>x.score))*100/a.length)+'%':'—')+'</p>'}).join(''))+block(title('初見問題の記録')+(state.exams.map(e=>'<p>'+new Date(e.at).toLocaleDateString('ja-JP')+' · '+e.results.map(r=>skill(r.m)+' '+Math.round(100*r.score)+'%').join(' / ')+'</p>').join('')||'初回チェックを受けると表示されます。')+'<p class="minor">各技能1題の観測値です。TOEIC換算点は算出しません。</p>')}
+const schema='各行は文字列11個の配列。順番は [レベル(A1/A2/B1/B2),文法名,文法の説明,例文,例文の和訳,例文を「 / 」で区切った語句,本文の英語理解問題,正答,誤答,3文以上の英語本文,自由作文の課題]。語句を空白で結ぶと必ず例文に一致。正答は本文から一意。';
+function tools(){return block(title('English Thinking Mode')+'<label>日本語ヒント　<select id="help">'+options([['auto','習熟度に応じて減らす'],['ja','初めから表示'],['en','必要なときだけ開く']],state.help)+'</select></label>')+block(title('AI教材を追加','ChatGPTでオリジナル教材を作り、JSONを貼り付けて追加できます。')+btn('generate','教材生成プロンプト')+'<div id="prompt"></div><label>教材JSON<textarea id="import"></textarea></label>'+btn('import','確認して取り込む'))+block(title('バックアップ・復元','3つのLabの登録語・復習・設定・学習位置を端末用JSONに保存します。辞書の再取得用キャッシュは対象外です。')+btn('backup','バックアップを保存')+'<label>バックアップから復元<input type="file" id="restore" accept=".json,application/json"></label>')}
+function clean(c){const {m,u,word,scene}=c;return {m,u,...(word?{word}:{}),...(scene!=null?{scene}:{})}}
+function grade(value){let s=state.session,c=s.cards[s.i];if(c.score!=null)return;
+ c.score=value;if(!s.exam){const k=key(c),old=state.review[k]||{},streak=value===1?(old.streak||0)+1:0;state.review[k]={c:clean(c),at:Date.now(),streak,lastAnswer:c.draft||c.choice||'',misses:(old.misses||0)+(value<1?1:0),due:Date.now()+(value===0?10/1440:value===.5?1:[1,3,7,14,30,60][Math.min(5,streak-1)])*DAY};state.log.push({m:c.m,at:Date.now(),score:value})}save();draw()}
+function advance(){const s=state.session;if(s.i<s.cards.length-1){s.i++;save();draw();return}
+ if(s.exam&&s.cards.some(c=>c.score==null)){s.i=s.cards.findIndex(c=>c.score==null);save();draw();note('未回答の課題に戻ります');return}
+ if(s.exam)state.exams.push({at:Date.now(),results:s.cards.map(c=>({m:c.m,score:c.score})),variant:s.variant});
+ const n=s.cards.filter(c=>c.score!=null).length;state.session=null;page=s.exam?'insight':'home';save();draw();note(n+' 件の結果を保存しました')}
+const nextExam=()=>(state.exams.at(-1)?.at||0)+28*DAY;
+const examDue=()=>!state.exams.length||Date.now()>=nextExam();
+function makeExam(){
+ const n=state.exams.length,company=['Iris','Cedar','River','North','Maple','Linden','West'][n%7],day=['Tuesday','Monday','Friday','Thursday','Wednesday'][n%5],other=day==='Monday'?'Tuesday':'Monday',amount=12+n*3;
+ const tasks=[
+ ['reading',{text:company+' ordered '+amount+' chairs. The supplier sent '+(amount+2)+'. Only the quantity ordered was approved.',prompt:'How many chairs were approved?',choices:[String(amount),String(amount+2)],answer:String(amount)}],
+ ['listening',{audio:'The call with '+company+' was originally planned for '+other+'. It has been moved to '+day+'. Please update your calendar.',prompt:'On which day will the call take place?',choices:[day,other],answer:day}],
+ ['speaking',{prompt:company+'社への納品が'+day+'に遅れます。相手に理由を伝え、代案を英語で提案してください。',answer:'自己評価：新しい納期・理由・代案を伝えたら「自力」、一部なら「補助」、伝えられなければ「再練習」。'}],
+ ['writing',{prompt:company+'社に、注文した'+amount+'個と届いた'+(amount+2)+'個との差を伝え、対応を依頼する英文を書いてください。',answer:'自己評価：両方の数量と具体的な依頼を英文で書けたら「自力」、一部なら「補助」、書けなければ「再練習」。'}]];
+ if(n%3===1){
+ tasks[0][1]={text:company+' paid for two shipments. The first cost '+amount+' dollars. The second cost five dollars less.',prompt:'What was the cost of the second shipment?',choices:[String(amount-5),String(amount+5)],answer:String(amount-5)};
+ tasks[1][1]={audio:'Please send the draft to '+company+' on '+other+'. We only need the signed version on '+day+'.',prompt:'When is the draft needed?',choices:[other,day],answer:other};
+ tasks[2][1].prompt=company+'社の担当者が契約書を見つけられません。保存場所を案内し、見つからない場合の連絡方法を伝えてください。';
+ tasks[2][1].answer='自己評価：保管場所と連絡方法の両方を明確に伝えられたか確認。';
+ tasks[3][1].prompt=company+'社との会議を'+other+'から'+day+'へ移す依頼を、理由を添えて書いてください。';
+ tasks[3][1].answer='自己評価：変更前後の日程・理由・依頼を含められたか確認。';
+ }else if(n%3===2){
+ tasks[0][1]={text:company+' requires approval for orders above '+amount+' dollars. One order equals the limit. A second order exceeds it by a dollar.',prompt:'Which order requires approval?',choices:['Only the second','Both orders'],answer:'Only the second'};
+ tasks[1][1]={audio:'We expected '+amount+' guests from '+company+', but two people canceled this morning. Please adjust the lunch order.',prompt:'How many lunches are needed?',choices:[String(amount-2),String(amount)],answer:String(amount-2)};
+ tasks[2][1].prompt=company+'社に、見積りの前提を一つ質問し、その情報が必要な理由を英語で説明してください。';
+ tasks[2][1].answer='自己評価：具体的な質問と理由が相手に伝わったか確認。';
+ tasks[3][1].prompt=company+'社から納品の連絡がありました。受領を伝え、'+day+'までに内容を確認すると英語で返信してください。';
+ tasks[3][1].answer='自己評価：受領・次の行動・期限を明確に書けたか確認。';
+ }
+ return tasks.map(([m,task])=>card(m,0,{exam:true,task,seed:Math.floor(Math.random()*1e8)}))}
+function validateUnit(u){return Array.isArray(u)&&u.length===11&&u.every(x=>typeof x==='string'&&x.trim()&&x.length<=4000)&&levels.includes(u[0])&&norm(u[3])===norm(u[5].split(' / ').join(' '))&&u[5].includes(' / ')&&norm(u[7])!==norm(u[8])}
+function backup(){const entries=Object.fromEntries(backupKeys.flatMap(k=>localStorage.getItem(k)===null?[]:[[k,localStorage.getItem(k)]]));const url=URL.createObjectURL(new Blob([JSON.stringify({format:'word-labs-backup-v1',entries})],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='word-labs-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+function restore(raw){const b=JSON.parse(raw);if(b.format!=='word-labs-backup-v1'||!b.entries||!Object.keys(b.entries).length)throw Error('バックアップ形式が違います');
+ const pairs=Object.entries(b.entries);for(const [k,v] of pairs){if(!backupKeys.includes(k)||typeof v!=='string')throw Error('保存キーが不正です');const d=JSON.parse(v);
+ if((k===KEY&&(d?.version!==1||!Array.isArray(d.log)||!Array.isArray(d.added)||!d.added.every(validateUnit)||!Array.isArray(d.exams)||!d.review))||([GENERAL,CPA].includes(k)&&!Array.isArray(d?.words))||(k===GENERAL&&!Array.isArray(d.phrases)))throw Error('保存データの構造が違います')}
+ if(!confirm('ファイルに含まれる '+pairs.length+' 件の保存項目をこの端末に上書きしますか？'))return;
+ const before=pairs.map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of pairs)localStorage.setItem(k,v)}catch(e){for(const [k,v] of before){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}throw e}location.reload()}
+function audio(t){if(!window.speechSynthesis){note('この端末では読み上げを利用できません');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=state.level==='A1'?.8:.93;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))note('端末の英語音声を確認してください')};speechSynthesis.speak(u)}
+document.addEventListener('input',e=>{if(e.target.id==='draft'){state.session.cards[state.session.i].draft=e.target.value;save()}if(e.target.id==='search')$('#matches').innerHTML=matches(e.target.value)});
+document.addEventListener('change',async e=>{const id=e.target.id;if(['minutes','level','help','theme'].includes(id)){state[id]=id==='minutes'?Number(e.target.value):e.target.value;save();if(id==='theme')document.documentElement.dataset.theme=state.theme}if(id==='restore'&&e.target.files[0])try{restore(await e.target.files[0].text())}catch(err){note(err.message)}});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,s=state.session,c=s?.cards[s.i];
+ try{switch(a){
+ case 'page':page=v;draw();break;
+ case 'resume':page='study';draw();break;
+ case 'pause':page='home';save();draw();break;
+ case 'daily':start(state.minutes+'分のメニュー',daily());break;
+ case 'exam':if(examDue())start('初見チェック',makeExam(),true);break;
+ case 'unit':start(all()[+v][1],['grammar','builder','reading','speaking'].map(m=>card(m,+v)));break;
+ case 'mode':start(modes[v][0],candidates().map((_,i)=>pick(v,i)));break;
+ case 'word':{const w=vocab()[+v];if(w)start(w.term,['grammar','reading','writing','speaking'].map(m=>card(m,0,{word:w})));break}
+ case 'due':start('期限の復習',due().slice(0,Math.max(1,Math.floor(state.minutes/2))).map(([,r])=>r.c));break;
+ case 'retry':start('苦手の再練習',[state.review[v].c]);break;
+ case 'audio':audio(descriptor(c).audio);break;
+ case 'follow':c.follow=true;save();draw();break;
+ case 'choice':if(!c.checked)c.choice=v;save();draw();break;
+ case 'part':if(!c.checked){(c.used??=[]).push(+v);c.draft=c.used.map(i=>descriptor(c).parts[i]).join(' ');save();draw()}break;
+ case 'undo':c.used?.pop();c.draft=(c.used||[]).map(i=>descriptor(c).parts[i]).join(' ');save();draw();break;
+ case 'check':{const d=descriptor(c);if(d.choices&&!c.choice)return note('答えを選んでください');if(d.follow&&!c.follow)return note('相手の次の発言を開いて返答してください');if((d.parts||c.m==='writing'||(c.word&&c.m==='grammar'))&&!c.draft?.trim())return note('回答を入力してください');c.checked=true;if(d.choices)grade(Number(c.choice===d.choices[0]));else if(d.parts)grade(Number(norm(c.draft||'')===norm(d.answer)));else{save();draw()}break}
+ case 'grade':grade(Number(v));advance();break;
+ case 'prev':if(s.i>0)s.i--;save();draw();break;
+ case 'next':case 'skip':advance();break;
+ case 'transfer':{const term=$('#term').value.trim(),ja=$('#ja').value.trim(),dest=$('#dest').value;if(!term||!ja)return note('単語と意味を入力してください');const general=dest===GENERAL;sessionStorage.setItem('fluency-transfer',JSON.stringify({term,ja,key:general?GENERAL:CPA,subject:dest}));location.href=(general?'../english-lab/':'../')+'#fluency-add';break}
+ case 'coach':{const d=descriptor(c);$('#prompt').innerHTML=promptBox('私のレベルは'+state.level+'です。'+({添削:'私の英文を添削し、伝わった点、自然な言い換え、理由を日本語で示してから再挑戦させてください。',解析:'英文を意味のまとまりで区切り、主語・動詞・修飾関係を日本語で説明して、理解を問う質問を一つ出してください。',会話:'この場面で英語の会話相手になり、一度に一問だけ質問してください。最後に訂正を一つください。'})[$('#coachType').value]+'\n課題：'+d.prompt+'\n教材：'+(d.text||d.audio||d.answer)+'\n私の回答：'+(c.draft||c.choice||'（ここに入力）'));break}
+ case 'generate':$('#prompt').innerHTML=promptBox('レベル'+state.level+'のオリジナルの実務英語教材を3件作り、{"units":[...]} のJSONだけを返してください。'+schema);break;
+ case 'copy':try{await navigator.clipboard.writeText($('#copyText').value);note('コピーしました')}catch{$('#copyText').select();note('選択した文章をコピーしてください')}break;
+ case 'import':{const arr=JSON.parse($('#import').value).units;if(!Array.isArray(arr)||!arr.length||arr.length>100||!arr.every(validateUnit))throw Error('教材形式を確認してください（最大100件）');const seen=new Set(all().map(u=>norm(u[3])));let n=0;for(const u of arr)if(!seen.has(norm(u[3]))){state.added.push(u);seen.add(norm(u[3]));n++}save();draw();note(n+' 件追加しました');break}
+ case 'backup':backup();break;
+ }}catch(err){note(err.message)}
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>note('オフライン準備が完了していません'));
+save();draw();
