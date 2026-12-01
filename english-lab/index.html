@@ -5,6 +5,36 @@
 
 .dict-card,.dict-extra{margin:12px 0;border:1px solid #344c63;border-radius:13px;background:#101e30}.dict-card>summary,.dict-extra>summary{cursor:pointer;padding:13px;font-size:14px;color:#a2e5db;font-weight:700}.dict-detail{padding:4px 14px 13px;text-align:left;overflow-wrap:anywhere}.dict-detail h3{font-size:13px;margin:17px 0 9px;color:#b6d5e6}.dict-tags{display:flex;gap:5px;flex-wrap:wrap}.dict-tags span{color:#c1f0ea;background:#233e4a;border-radius:6px;padding:4px 7px;font-size:11px}.dict-sense{display:grid;grid-template-columns:65px 1fr;gap:8px;border-bottom:1px solid #263a4e;padding:9px 0;font-size:14px;line-height:1.6}.dict-sense b{color:#a2e5db;font-size:11px}.dict-example{background:#16283a;border-radius:9px;padding:10px;margin:8px 0;font-size:14px;line-height:1.6}.dict-example small{display:block;color:#b4c9d9;margin:4px 0 7px}.dict-senses p{font-size:14px;line-height:1.7;border-bottom:1px solid #263a4e;padding:8px 0;margin:0}.dict-extra .en-result{padding:0 10px 10px}.dict-extra>p,.dict-extra>button{margin-left:10px;margin-right:10px}.dict-en{padding-left:20px;font-size:13px;line-height:1.7}.dict-en li{margin:8px 0}.dict-list-row{padding:12px 0;border-bottom:1px solid #27384d}.dict-list-row:last-child{border:0}.dict-list-row .word{padding:0;border:0}.dict-list-row details{margin:8px 0 0}.dict-list-row details summary{font-size:12px}.cardface .answer{font-size:19px;text-align:left;line-height:1.7}.dict-mini{font-size:11px;color:#a4dcd6}
 .study-nav{margin:12px 0}.study-nav .btn{padding:11px;font-size:13px}
+
+/* English Lab focused review */
+:root{--accent:#a2e5db;--muted:#b1c3d6}
+.shell{max-width:790px;padding-bottom:calc(115px + env(safe-area-inset-bottom));}
+.top{margin-bottom:16px}.muted,.metric small,.word small{color:var(--muted)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.btn,.choice{min-height:44px}.btn.small{min-height:40px}
+.el-card{margin:12px 0;background:#14243a;border:1px solid #36516a;border-radius:20px;padding:22px;overflow-wrap:anywhere}
+.el-question{text-align:center;min-height:155px;display:grid;align-content:center;justify-items:center;gap:13px}
+.el-term{font-size:clamp(29px,6.2vw,46px);font-weight:760;line-height:1.25;letter-spacing:-.02em}
+.el-label{font-size:12px;color:#9db8c9;letter-spacing:.07em;font-weight:700}
+.el-answer{border-top:1px solid #3a5067;margin-top:18px;padding-top:16px}
+.el-meaning{font-size:clamp(19px,4vw,25px);font-weight:720;line-height:1.55;color:#bbefe7}
+.el-example{background:#0e1b2c;border:1px solid #30465e;padding:13px;margin-top:14px;border-radius:12px;line-height:1.65}
+.el-example p{margin:5px 0;color:#bfd0e2;font-size:13px}
+.el-grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.el-grades button{padding:12px 4px;border-radius:12px;border:1px solid #50637b;background:#20334a;color:#f2f7ff;min-height:66px;font-weight:740}
+.el-grades button[data-grade="again"]{border-color:#ae777a;color:#ffd4d4;background:#3d2835}
+.el-grades button[data-grade="hard"]{border-color:#a99468;color:#ffe5ad;background:#3b342c}
+.el-grades button[data-grade="good"]{background:#a2e5db;color:#102a31;border-color:#a2e5db}
+.el-grades small{display:block;margin-top:4px;font-size:12px;font-weight:600;line-height:1.4}
+.el-tools{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:12px 0}.el-tools .btn{flex:1}
+.el-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.el-metrics .metric{padding:12px 9px}.el-metrics .metric b{font-size:22px}
+.el-note{font-size:12px;line-height:1.65;color:#b1c3d6}.el-study-settings{margin-top:12px}.el-study-settings summary{cursor:pointer;padding:8px;color:#b3eae4;font-weight:700}
+.el-status{font-size:12px;color:#b5d7df;line-height:1.6;margin:6px 0 10px}.el-list-status{font-size:11px;color:#b6cadc;display:block;margin-top:3px}
+.el-sticky{position:sticky;bottom:calc(71px + env(safe-area-inset-bottom));z-index:3;background:#091321f5;padding:6px 0 4px;backdrop-filter:blur(12px)}
+.el-sticky .btn.full{margin-top:0}.el-sticky .el-grades{margin:0}
+@media(max-width:420px){.shell{padding-left:13px;padding-right:13px}.el-card{padding:16px}.el-grades button{font-size:13px}.el-metrics .metric small{font-size:11px}.el-question{min-height:130px}.card{padding:15px}}
+@media(min-width:700px){.el-sticky{bottom:95px}}
+
 </style></head>
 <body><div class="shell"><div style="padding:10px 2px 2px"><a href="../" target="_self" style="color:#a8c7ff;text-decoration:none;font-weight:700;font-size:13px;display:inline-flex;align-items:center;min-height:38px">← USCPA Word Labへ戻る</a></div><header class="top"><div class="logo">E.</div><div><strong>ENGLISH LAB</strong><small>Build your English. Every day.</small></div><div class="streak" id="streak">🔥 0日</div></header><main id="app"></main></div><nav class="nav"><button data-page="home" class="active"><span>⌂</span>ホーム</button><button data-page="study"><span>▣</span>学習</button><button data-page="library"><span>▤</span>単語帳</button><button data-page="settings"><span>⚙</span>設定</button></nav><div class="toast" id="toast"></div>
 <script>
@@ -44,13 +74,13 @@ function restoreStudySession(){
   var raw=localStorage.getItem(SESSION_KEY);
   if(!raw)return null;
   var state=JSON.parse(raw);
-  if(!state||!Array.isArray(state.queue)||!state.queue.length||state.queue.length>80)return null;
+  if(!state||!Array.isArray(state.queue)||state.queue.length>80)return null;
   var lookup=new Map(data.words.concat(data.phrases).map(function(w){return [w.id,w]}));
   var queue=state.queue.map(function(id){return lookup.get(id)});
   if(queue.some(function(x){return !x}))return null;
   var i=Number(state.i);
   if(!Number.isInteger(i)||i<0||i>queue.length)return null;
-  if(["en-ja","ja-en","choice","listen"].includes(state.mode))data.mode=state.mode;
+  if(["en-ja","ja-en","choice","listen","context"].includes(state.mode))data.mode=state.mode;
   if(["words","phrases"].includes(state.kind))data.kind=state.kind;
   var frontier=Number.isInteger(state.frontier)?Math.max(i,Math.min(queue.length,state.frontier)):i;
   return {queue:queue,i:i,frontier:frontier,show:!!state.show,score:Math.max(0,Number(state.score)||0),miss:Math.max(0,Number(state.miss)||0),selected:state.selected||null};
@@ -180,8 +210,8 @@ function recordGrade(x,ok){var old=data.review[x.id]||{reps:0,iv:0},r={reps:ok?o
 function grade(x,ok){if(!session||session.i<session.frontier||session.queue[session.i]?.id!==x.id)return;recordGrade(x,ok);if(ok)session.score++;else session.miss++;session.i++;session.frontier=session.i;session.show=false;session.selected=null;save();persistSession();render()}
 
 function library(){
- var src=libKind==="words"?data.words:data.phrases,items=src.filter(function(x){return (!search||dkey(x.term).includes(dkey(search))||x.ja.includes(search)||primary(x).includes(search)||meanings(x).some(function(v){return v.includes(search)}))&&(filter==="all"||(filter==="favs"&&data.favs[x.id])||(filter==="due"&&due([x]).length)||(filter==="new"&&!data.review[x.id])||(filter==="weak"&&data.review[x.id]&&data.review[x.id].reps===0)||(filter==="known"&&data.review[x.id]&&data.review[x.id].reps>0)||(filter==="dict-missing"&&["missing","candidate"].includes(qStatus(x))&&!qComplete(x))||(filter==="dict-ai"&&!!qEntry(x)))&&(libPos==="all"||parts(x).includes(libPos))}),show=items.slice(0,libLimit);
- app.innerHTML=shell("My vocabulary","英単語・品詞・意味・用例を確認。")+'<div class="row"><span class="pill">'+n(items.length)+'件</span><span class="muted">'+n(show.length)+'件を表示</span></div><input id="search" class="field" placeholder="英語・日本語で検索" value="'+el(search)+'"><div class="chips">'+[["all","すべて"],["new","未学習"],["weak","苦手"],["known","覚えた"],["due","復習"],["favs","お気に入り"],["dict-missing","辞書未一致"],["dict-ai","AI補完済"]].map(function(f){return '<button class="btn small '+(filter===f[0]?"":"secondary")+'" data-filter="'+f[0]+'">'+f[1]+'</button>'}).join("")+'</div><div class="grid2"><select id="lib-kind" class="field"><option value="words">英単語</option><option value="phrases">フレーズ</option></select><select id="lib-pos" class="field">'+["all","名詞","可算名詞","不可算名詞","動詞","自動詞","他動詞","形容詞","副詞","前置詞","代名詞","接続詞","冠詞","熟語","句動詞"].map(function(p){return '<option value="'+p+'">'+(p==="all"?"すべての品詞":p)+'</option>'}).join("")+'</select></div><section class="card">'+show.map(function(x){var p=parts(x);return '<div class="dict-list-row"><div class="word"><div class="grow"><b>'+el(x.term)+'</b><small>'+el(brief(x))+'</small><span class="dict-mini">'+el(p.length?p.join("・"):"品詞未取得")+'</span></div><button class="btn small secondary" data-say="'+el(x.term)+'">▶</button><button class="btn small secondary" data-fav="'+el(x.id)+'">'+(data.favs[x.id]?"★":"☆")+'</button></div>'+dictCard(x)+'</div>'}).join("")+(show.length?"":'<p class="muted">該当する項目はありません。</p>')+'</section>'+(items.length>show.length?'<button class="btn secondary full" id="lib-more">さらに表示</button>':"");
+ var src=libKind==="words"?data.words:data.phrases,items=src.filter(function(x){return (!search||dkey(x.term).includes(dkey(search))||x.ja.includes(search)||primary(x).includes(search)||meanings(x).some(function(v){return v.includes(search)}))&&(filter==="all"||(filter==="favs"&&data.favs[x.id])||(filter==="due"&&due([x]).length)||(filter==="new"&&!data.review[x.id])||(filter==="weak"&&data.review[x.id]&&(data.review[x.id].reps===0||data.review[x.id].lastRating==="hard"))||(filter==="known"&&data.review[x.id]&&data.review[x.id].reps>0)||(filter==="dict-missing"&&["missing","candidate"].includes(qStatus(x))&&!qComplete(x))||(filter==="dict-ai"&&!!qEntry(x)))&&(libPos==="all"||parts(x).includes(libPos))}),show=items.slice(0,libLimit);
+ app.innerHTML=shell("My vocabulary","英単語・品詞・意味・用例を確認。")+'<div class="row"><span class="pill">'+n(items.length)+'件</span><span class="muted">'+n(show.length)+'件を表示</span></div><input id="search" class="field" placeholder="英語・日本語で検索" value="'+el(search)+'"><div class="chips">'+[["all","すべて"],["new","未学習"],["weak","苦手"],["known","覚えた"],["due","復習"],["favs","お気に入り"],["dict-missing","辞書未一致"],["dict-ai","AI補完済"]].map(function(f){return '<button class="btn small '+(filter===f[0]?"":"secondary")+'" data-filter="'+f[0]+'">'+f[1]+'</button>'}).join("")+'</div><div class="grid2"><select id="lib-kind" class="field"><option value="words">英単語</option><option value="phrases">フレーズ</option></select><select id="lib-pos" class="field">'+["all","名詞","可算名詞","不可算名詞","動詞","自動詞","他動詞","形容詞","副詞","前置詞","代名詞","接続詞","冠詞","熟語","句動詞"].map(function(p){return '<option value="'+p+'">'+(p==="all"?"すべての品詞":p)+'</option>'}).join("")+'</select></div><section class="card">'+show.map(function(x){var p=parts(x);return '<div class="dict-list-row"><div class="word"><div class="grow"><b>'+el(x.term)+'</b><small>'+el(brief(x))+'</small><span class="dict-mini">'+el(p.length?p.join("・"):"品詞未取得")+'</span><span class="el-list-status">'+el(elStatus(x))+'</span></div><button class="btn small secondary" data-say="'+el(x.term)+'">▶</button><button class="btn small secondary" data-fav="'+el(x.id)+'">'+(data.favs[x.id]?"★":"☆")+'</button></div>'+dictCard(x)+'</div>'}).join("")+(show.length?"":'<p class="muted">該当する項目はありません。</p>')+'</section>'+(items.length>show.length?'<button class="btn secondary full" id="lib-more">さらに表示</button>':"");
  bindDict(app);var kind=document.getElementById("lib-kind"),p=document.getElementById("lib-pos");kind.value=libKind;p.value=libPos;kind.onchange=function(){libKind=kind.value;libLimit=60;render()};p.onchange=function(){libPos=p.value;libLimit=60;render()};var more=document.getElementById("lib-more");if(more)more.onclick=function(){libLimit+=60;library()};
  var inp=document.getElementById("search");inp.oninput=function(){var pos=inp.selectionStart;search=inp.value;libLimit=60;library();var next=document.getElementById("search");next.focus();next.setSelectionRange(pos,pos)};
  document.querySelectorAll("[data-filter]").forEach(function(b){b.onclick=function(){filter=b.dataset.filter;libLimit=60;render()}});
@@ -260,6 +290,99 @@ var qOldHome=home,qOldSettings=settings;
 home=function(){qOldHome();qBind()};
 settings=function(){qOldSettings();qBind()};
 warmDictionary=async function(){await qOldWarm();await qInit()};
+
+
+/* English Lab: preserve original DB/session/dictionary keys. */
+const FW=[0.212,1.2931,2.3065,8.2956,6.4133,0.8334,3.0194,0.001,1.8722,0.1666,0.796,1.4835,0.0614,0.2629,1.6483,0.6014,1.8729,0.5425,0.0912,0.0658,0.1542];
+const DAY=86400000,MIN=60000,FF=Math.pow(.9,-1/FW[20])-1;
+const RETENTION_KEY='english-lab-retention-v1';
+let retention=.9;
+try{const v=Number(localStorage.getItem(RETENTION_KEY));if([.85,.9,.95].includes(v))retention=v}catch(e){}
+const bound=(v,l,h)=>Math.min(h,Math.max(l,v));
+const initialD=g=>bound(FW[4]-Math.exp(FW[5]*(g-1))+1,1,10);
+const recall=(s,t)=>Math.pow(1+FF*Math.max(0,t)/Math.max(.001,s),-FW[20]);
+function memoryState(p){
+ if(p?.fsrs?.version===6&&Number.isFinite(p.fsrs.s)&&p.fsrs.s>0&&Number.isFinite(p.fsrs.d)&&Number.isFinite(p.fsrs.reviewedAt))return p.fsrs;
+ if(!p?.last)return null;
+ const at=Date.parse(p.last+'T00:00:00');if(!Number.isFinite(at))return null;
+ const g=p.reps>0?3:1;
+ return {version:6,s:bound(Number(p.iv)>0?Number(p.iv):FW[g-1],.001,36500),d:initialD(g),reviewedAt:at,phase:g===1?'one':'review',estimated:true};
+}
+function fsrsNext(p,r,now=Date.now(),target=retention){
+ const g=({again:1,hard:2,good:3})[r];if(!g)throw Error('Invalid rating');
+ const a=memoryState(p),w=FW;let s,d;
+ if(!a){s=w[g-1];d=initialD(g)}
+ else{
+  const elapsed=Math.max(0,Math.floor((now-a.reviewedAt)/DAY)),R=recall(a.s,elapsed);
+  if(elapsed===0){let inc=Math.exp(w[17]*(g-3+w[18]))*Math.pow(a.s,-w[19]);if(g>=2)inc=Math.max(1,inc);s=a.s*inc}
+  else if(g===1)s=Math.min(a.s,w[11]*Math.pow(a.d,-w[12])*(Math.pow(a.s+1,w[13])-1)*Math.exp(w[14]*(1-R)));
+  else s=a.s*(1+Math.exp(w[8])*(11-a.d)*Math.pow(a.s,-w[9])*Math.expm1(w[10]*(1-R))*(g===2?w[15]:1));
+  d=bound(w[7]*initialD(4)+(1-w[7])*(a.d-w[6]*(g-3)*(10-a.d)/9),1,10);
+ }
+ s=bound(s,.001,36500);
+ let phase='review',delay;
+ if(g===1){phase='one';delay=MIN}
+ else if(!a||a.phase==='one'){phase=g===2?'one':'ten';delay=(g===2?5:10)*MIN}
+ else if(a.phase==='ten'&&g===2){phase='ten';delay=10*MIN}
+ else delay=bound(Math.round(s/FF*(Math.pow(target,-1/w[20])-1)),1,36500)*DAY;
+ return {due:now+delay,interval:delay/DAY,fsrs:{version:6,s,d,reviewedAt:now,phase,estimated:!!a?.estimated},delay};
+}
+function shortReview(p){return !!p&&['one','ten'].includes(memoryState(p)?.phase)}
+function intervalLabel(ms){return ms<DAY?Math.max(1,Math.ceil(ms/MIN))+'分後':Math.round(ms/DAY)===1?'翌日':Math.round(ms/DAY)+'日後'}
+
+const elDueAt=p=>{if(!p)return Infinity;if(Number.isFinite(p.dueAt))return p.dueAt;if(typeof p.due==='string'){const t=Date.parse(p.due+'T00:00:00');return Number.isFinite(t)?t:Infinity}return Infinity};
+due=function(arr){const now=Date.now();return arr.filter(x=>elDueAt(data.review[x.id])<=now).sort((a,b)=>elDueAt(data.review[a.id])-elDueAt(data.review[b.id]))};
+function elDate(t){const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function elNewCount(){const seen=new Set(),todayNew=new Set();for(const l of data.logs){if(!seen.has(l.id)&&l.date===today()&&l.new!==false)todayNew.add(l.id);if(l.new===true&&l.date===today())todayNew.add(l.id);seen.add(l.id)}return todayNew.size}
+function elNewLeft(){return Math.max(0,(Number(data.daily)||20)-elNewCount())}
+function elShort(items){return items.filter(x=>{const p=data.review[x.id];return shortReview(p)&&elDueAt(p)>Date.now()}).sort((a,b)=>elDueAt(data.review[a.id])-elDueAt(data.review[b.id]))}
+function elPending(items=allowed()){const wait=elShort(items);return wait.length?wait.length+'件の短期復習 · 次は約'+Math.max(1,Math.ceil((elDueAt(data.review[wait[0].id])-Date.now())/MIN))+'分後':'短期復習の待機なし'}
+function elStatus(x){const p=data.review[x.id];if(!p)return '未学習';const t=elDueAt(p);if(t<=Date.now())return '復習期限';if(!Number.isFinite(t))return '学習済み';return (shortReview(p)?'短期復習 · ':'次回 · ')+new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}
+function elExample(x){const q=qEntry(x);if(q?.example)return {en:q.example,ja:q.translation,source:'AI補完・未校正'};const c=curated[dkey(x.term)];if(c?.length){const e=c[c.length-1];return {en:e[0],ja:e[1],source:'学習用例文'}}return null}
+function elCloze(x){const ex=elExample(x);if(!ex)return null;const escaped=x.term.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');const re=new RegExp('\\b'+escaped+'\\b','gi');return re.test(ex.en)?ex.en.replace(re,'________'):null}
+function elRatingButtons(x,attr='data-grade'){return '<div class="el-grades">'+[['again','もう一度'],['hard','難しい'],['good','覚えた']].map(([r,l])=>'<button type="button" data-grade="'+r+'" '+(attr==='data-grade'?'data-session-grade="'+r+'"':'data-quick-grade="'+r+'" data-word-id="'+el(x.id)+'"')+'>'+l+'<small>'+intervalLabel(fsrsNext(data.review[x.id],r).delay)+'</small></button>').join('')+'</div>'}
+recordGrade=function(x,r){if(typeof r==='boolean')r=r?'good':'again';const previous=data.review[x.id],old=previous||{},now=Date.now(),plan=fsrsNext(previous,r,now);const rec={...old,reps:r==='again'?0:r==='good'?(Number(old.reps)||0)+1:Number(old.reps)||0,iv:plan.interval,due:elDate(plan.due),dueAt:plan.due,last:today(),fsrs:plan.fsrs,lastRating:r};const log={date:today(),id:x.id,ok:r!=='again',rating:r,at:now,new:!previous,mode:data.mode};const priorLogs=data.logs;data.review[x.id]=rec;data.logs=priorLogs.concat(log);if(data.logs.length>20000)data.logs=data.logs.slice(-15000);if(!save()){if(previous)data.review[x.id]=previous;else delete data.review[x.id];data.logs=priorLogs;return false}return true};
+function elGrade(x,r){if(!session||session.i<session.frontier||session.queue[session.i]?.id!==x.id||!session.show)return;if(!recordGrade(x,r))return;if(r==='good')session.score++;else if(r==='again')session.miss++;else session.hard=(session.hard||0)+1;session.i++;session.frontier=session.i;session.show=false;session.selected=null;session.typed='';if(session.type!=='new'&&session.queue.length<80){const remaining=new Set(session.queue.slice(session.i).map(w=>w.id));const candidates=due(allowed()).filter(w=>!remaining.has(w.id));session.queue.push(...candidates.slice(0,80-session.queue.length))}persistSession();render()}
+grade=function(x,r){elGrade(x,typeof r==='boolean'?(r?'good':'again'):r)};
+function elQueue(type){const a=allowed(),d=due(a),fresh=a.filter(x=>!data.review[x.id]).slice(0,elNewLeft());return (type==='review'?d:type==='new'?fresh:d.concat(fresh)).slice(0,80)}
+startStudy=function(item,type='mix'){const arr=item?[item]:elQueue(type);if(!arr.length){toast('現在の学習対象はありません');return}session={queue:arr,i:0,frontier:0,show:false,score:0,miss:0,hard:0,skipped:0,selected:null,typed:'',type};page='study';persistSession();render()};
+const elOldPersist=persistSession;
+persistSession=function(){elOldPersist();if(session){try{const raw=JSON.parse(localStorage.getItem(SESSION_KEY));if(raw){Object.assign(raw,{hard:session.hard||0,skipped:session.skipped||0,typed:session.typed||'',type:session.type||'mix'});localStorage.setItem(SESSION_KEY,JSON.stringify(raw))}}catch(e){}}};
+if(session){try{const raw=JSON.parse(localStorage.getItem(SESSION_KEY));if(raw)Object.assign(session,{hard:Number(raw.hard)||0,skipped:Number(raw.skipped)||0,typed:raw.typed||'',type:raw.type||'mix'})}catch(e){}}
+const elOldMove=moveStudyCard;
+moveStudyCard=function(delta){if(session)session.typed='';elOldMove(delta)};
+function elSkip(){if(!session||session.i<session.frontier)return;session.queue.splice(session.i,1);session.skipped=(session.skipped||0)+1;session.show=false;session.typed='';session.selected=null;persistSession();render()}
+function elExit(){session=null;persistSession();render()}
+function elDashboard(){const a=allowed(),d=due(a).length,fresh=a.filter(x=>!data.review[x.id]).length;return '<section class="card"><div class="eyebrow">TODAY · '+(data.kind==='words'?'英単語':'フレーズ')+'</div><h2>今日の学習</h2><div class="el-metrics"><div class="metric"><b data-el-due>'+d+'</b><small>期限到来</small></div><div class="metric"><b>'+Math.min(fresh,elNewLeft())+'</b><small>新出残り</small></div><div class="metric"><b data-el-short>'+elShort(a).length+'</b><small>短期待機</small></div></div><p class="el-status" data-el-pending>'+elPending(a)+'</p><button class="btn full" id="el-mix" '+(!d&&!Math.min(fresh,elNewLeft())?'disabled':'')+'>おすすめ：復習 → 新出</button><div class="grid2"><button class="btn secondary full" id="el-review" '+(!d?'disabled':'')+'>復習だけ</button><button class="btn secondary full" id="el-new" '+(!fresh||!elNewLeft()?'disabled':'')+'>新出だけ</button></div><p class="el-note">新出上限は単語・フレーズ共通。1回最大80件。期限前のカードは通常出題しません。</p></section>'}
+function elBindDashboard(){for(const [id,type] of [['el-mix','mix'],['el-review','review'],['el-new','new']])document.getElementById(id)?.addEventListener('click',()=>startStudy(null,type))}
+const elOldHome=home;
+home=function(){elOldHome();const go=document.getElementById('go-study');if(go&&!session){go.textContent='学習画面へ →';go.onclick=()=>{page='study';render()}}const hero=app.querySelector('.hero');if(hero){const mastered=data.words.filter(x=>{const p=data.review[x.id];return p?.fsrs?.phase==='review'&&p.lastRating!=='again'}).length;hero.innerHTML='<div class="eyebrow">VOCABULARY PROGRESS</div><div class="big">'+n(mastered)+' <small>/ '+n(data.words.length)+'語</small></div><p>FSRS 長期復習段階 · '+n(learned())+'語は旧履歴を含む正答経験あり</p><div class="bar"><i style="width:'+Math.round(mastered/Math.max(1,data.words.length)*100)+'%"></i></div><p class="el-note">長期復習段階は完全に覚えたことを保証しません。</p>'}if(!session){const host=go?.closest('section');if(host){host.outerHTML=elDashboard();elBindDashboard()}}};
+study=function(){if(session){sessionUI();return}app.innerHTML=shell('今日の学習','思い出してから答えを確認。期限が来た単語から復習します。')+'<section class="card"><div class="grid2"><div><label for="el-kind">対象</label><select class="field" id="el-kind"><option value="words">英単語</option><option value="phrases">フレーズ</option></select></div><div><label for="el-mode">出題方法</label><select class="field" id="el-mode"><option value="en-ja">英語 → 日本語</option><option value="ja-en">日本語 → 英語</option><option value="context">例文の穴埋め</option><option value="listen">リスニング</option><option value="choice">4択（補助）</option></select></div></div><p class="el-note">まず英語→日本語で想起。穴埋めは対象語と一致する例文がある場合のみ使用し、なければ英語→日本語に戻ります。</p></section>'+elDashboard();const k=document.getElementById('el-kind'),m=document.getElementById('el-mode');k.value=data.kind;m.value=data.mode;k.onchange=()=>{data.kind=k.value;save();render()};m.onchange=()=>{data.mode=m.value;save();render()};elBindDashboard()};
+sessionUI=function(){
+ if(!session)return;
+ if(session.i>=session.queue.length){const nowDue=due(allowed()).length;app.innerHTML=shell('学習結果','今回の回答を記録しました。')+'<section class="card"><div class="el-metrics"><div class="metric"><b>'+n(session.score)+'</b><small>覚えた</small></div><div class="metric"><b>'+n(session.hard||0)+'</b><small>難しい</small></div><div class="metric"><b>'+n(session.miss)+'</b><small>もう一度</small></div></div><p class="el-note">スキップ '+n(session.skipped||0)+'件（未判定）</p><p class="el-status" data-el-pending>'+elPending()+'</p></section><button class="btn full" id="el-more-review" '+(!nowDue?'disabled':'')+'>期限到来の復習へ（'+nowDue+'件）</button>'+studyNav()+'<button class="btn secondary full" id="el-finish">学習メニューに戻る</button>';bindStudyNav();document.getElementById('el-finish').onclick=elExit;document.getElementById('el-more-review').onclick=()=>startStudy(null,'review');return}
+ const x=session.queue[session.i],reviewing=session.i<session.frontier,cloze=data.mode==='context'?elCloze(x):null,mode=data.mode==='context'&&!cloze?'en-ja':data.mode,show=session.show||reviewing,ex=elExample(x),p=parts(x),q=mode==='ja-en'?brief(x):mode==='listen'?'音声を聞いて想起':mode==='context'?cloze:x.term;
+ const count=session.queue.length;let h='<div class="row"><span class="eyebrow">'+(reviewing?'回答済み':'CARD')+' '+(session.i+1)+' / '+count+'</span><span class="tag">STEP '+el(x.stage)+'</span></div><div class="bar"><i style="width:'+Math.round(session.frontier/Math.max(1,count)*100)+'%"></i></div><div class="el-status">'+el(elStatus(x))+' · '+(data.mode==='context'&&!cloze?'例文なし：英→日':mode==='ja-en'?'日本語→英語':mode==='listen'?'音声→意味':mode==='context'?'例文穴埋め':mode==='choice'?'4択':'英語→日本語')+'</div><div class="el-card"><div class="el-question"><div class="el-label">'+(show?'ANSWER':'思い出してみる')+'</div><div class="el-term">'+el(q)+'</div>'+((mode==='en-ja'||mode==='choice'||mode==='listen'||show)?'<button class="btn small secondary" id="voice">発音を聞く ▶</button>':'')+'</div>';
+ if(show){h+='<div class="el-answer">'+((mode==='ja-en'||mode==='listen'||mode==='context')?'<div class="el-term" style="font-size:28px">'+el(x.term)+'</div>':'')+(p.length?'<div class="dict-tags">'+p.map(v=>'<span>'+el(v)+'</span>').join('')+'</div>':'')+'<div class="el-label" style="margin-top:10px">主要な意味</div><div class="el-meaning">'+el(primary(x))+'</div>';
+ if(mode==='choice'&&session.selected)h+='<p class="el-note">'+(session.selected===x.id?'選択した答えは一致しました。':'選択した答えは一致しません。')+' 自分で想起できたかで判定してください。</p>';
+ if((mode==='ja-en'||mode==='context')&&session.typed)h+='<p class="el-note">入力：'+el(session.typed)+' · '+(dkey(session.typed)===dkey(x.term)?'表記一致':'表記不一致（別の正答もあり得ます）')+'</p>';
+ if(ex)h+='<div class="el-example"><div class="el-label">EXAMPLE · '+el(ex.source)+'</div><b>'+el(ex.en)+'</b><p>'+el(ex.ja)+'</p><button class="btn small secondary" data-say="'+el(ex.en)+'">例文を聞く ▶</button></div>';
+ h+='</div>'}h+='</div>';
+ if(!show&&mode==='choice')h+='<div class="choices">'+options(x).map(o=>'<button class="choice" data-choice="'+el(o.id)+'">'+el(brief(o))+'</button>').join('')+'</div>';
+ if(!show&&(mode==='ja-en'||mode==='context'))h+='<input class="field" id="el-typed" value="'+el(session.typed||'')+'" placeholder="英語を入力（任意）" autocomplete="off" autocapitalize="off" spellcheck="false">';
+ h+='<div class="el-sticky">'+(!show?'<button class="btn full" id="reveal">答えを確認</button>':reviewing?'<button class="btn full" id="continue-reviewed">次へ →</button>':elRatingButtons(x))+'</div>';
+ if(show)h+=reviewing?'<p class="el-note">回答済みのカードです。記録は変更されません。</p>':'<p class="el-note">もう一度＝思い出せない／難しい＝正答したが曖昧／覚えた＝自力で正答。</p>';
+ if(show)h+=dictCard(x);h+=studyNav()+'<div class="el-tools"><button class="btn small secondary" id="el-skip" '+(reviewing?'disabled':'')+'>スキップ</button><button class="btn small secondary" id="el-fav">'+(data.favs[x.id]?'★ お気に入り':'☆ お気に入り')+'</button></div><p class="el-status" data-el-pending>'+elPending()+'</p><details class="el-study-settings"><summary>セッションを終了</summary><p class="el-note">回答済みの履歴は残り、未回答は判定されません。</p><button class="btn secondary full" id="el-end">学習メニューに戻る</button></details>';
+ app.innerHTML=h;bindStudyNav();bindDict(app);document.getElementById('voice')?.addEventListener('click',()=>speak(x.term));document.getElementById('reveal')?.addEventListener('click',()=>{session.show=true;persistSession();render()});document.getElementById('continue-reviewed')?.addEventListener('click',()=>moveStudyCard(1));document.getElementById('el-typed')?.addEventListener('input',e=>{session.typed=e.target.value;persistSession()});document.getElementById('el-typed')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){session.show=true;persistSession();render()}});app.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{session.selected=b.dataset.choice;session.show=true;persistSession();render()});app.querySelectorAll('[data-session-grade]').forEach(b=>b.onclick=()=>elGrade(x,b.dataset.sessionGrade));document.getElementById('el-skip').onclick=elSkip;document.getElementById('el-fav').onclick=()=>{data.favs[x.id]=!data.favs[x.id];save();render()};document.getElementById('el-end').onclick=()=>{if(confirm('今回のセッションを終了しますか？'))elExit()};
+};
+const elOldDictCard=dictCard;
+dictCard=function(x){let h=elOldDictCard(x);if(page==='library'){const start=h.indexOf('<div class="grid2" style="margin-top:10px">');const end=h.indexOf('<p class="muted">この単語の判定',start);if(start>=0&&end>start)h=h.slice(0,start)+elRatingButtons(x,'quick')+h.slice(end)}return h};
+const elOldBind=bindDict;
+bindDict=function(host){elOldBind(host);host.querySelectorAll('[data-quick-grade]').forEach(b=>b.onclick=()=>{const x=itemFor(b.dataset.wordId);if(x&&recordGrade(x,b.dataset.quickGrade)){persistSession();render();toast('判定を保存しました')}})};
+const elOldSettings=settings;
+settings=function(){elOldSettings();const target=app.querySelector('#level')?.closest('section');if(target){target.insertAdjacentHTML('beforeend','<label for="el-retention">目標記憶保持率</label><select class="field" id="el-retention">'+[.85,.9,.95].map(v=>'<option value="'+v+'">'+Math.round(v*100)+'%</option>').join('')+'</select><p class="el-note">初期値90%。FSRS-6標準パラメーター、1分・10分の短期復習。保持率は推定目標であり保証値ではありません。旧履歴は次回評価時に推定移行します。</p>');const s=document.getElementById('el-retention');s.value=retention;s.onchange=()=>{const v=Number(s.value);if([.85,.9,.95].includes(v)){retention=v;try{localStorage.setItem(RETENTION_KEY,String(v))}catch(e){}toast('次回判定から適用します')}}}};
+function elTick(){const nodes=document.querySelectorAll('[data-el-pending]');if(!nodes.length)return;const pending=elPending();for(const node of nodes)node.textContent=pending;const b=document.getElementById('el-more-review');if(b){const count=due(allowed()).length;b.disabled=!count;b.textContent='期限到来の復習へ（'+count+'件）'}const buttons=['el-mix','el-review'];const count=due(allowed()).length;for(const v of document.querySelectorAll('[data-el-due]'))v.textContent=count;for(const v of document.querySelectorAll('[data-el-short]'))v.textContent=elShort(allowed()).length;for(const id of buttons){const elb=document.getElementById(id);if(elb&&count)elb.disabled=false}}
+window.addEventListener('focus',elTick);document.addEventListener('visibilitychange',elTick);window.addEventListener('pagehide',persistSession);setInterval(elTick,5000);
 
 render();warmDictionary();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(function(){});
 </script></body></html>
