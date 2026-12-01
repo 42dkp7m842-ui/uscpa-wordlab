@@ -35,6 +35,25 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outli
 @media(max-width:420px){.shell{padding-left:13px;padding-right:13px}.el-card{padding:16px}.el-grades button{font-size:13px}.el-metrics .metric small{font-size:11px}.el-question{min-height:130px}.card{padding:15px}}
 @media(min-width:700px){.el-sticky{bottom:95px}}
 
+
+/* Core senses first — separate learning targets from dictionary reference. */
+.el-sense-list{display:grid;gap:9px;margin:10px 0}
+.el-sense-row{display:grid;grid-template-columns:82px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid #34485d}
+.el-sense-row:last-child{border-bottom:0}
+.el-pos{display:inline-block;border-radius:7px;background:#25414d;color:#c3efe7;font-weight:750;font-size:12px;line-height:1.5;padding:5px 7px;text-align:center;overflow-wrap:anywhere}
+.el-core-text{font-size:clamp(17px,3.5vw,22px);color:#c6f1e9;font-weight:700;line-height:1.65;overflow-wrap:anywhere}
+.el-core-text span{display:block}.el-core-text span+span{margin-top:3px}
+.el-compact .el-sense-row{grid-template-columns:62px minmax(0,1fr);padding:3px 0;gap:8px;border:0}
+.el-compact .el-core-text{font-size:13px;font-weight:600;line-height:1.65}.el-compact .el-pos{font-size:10px;padding:3px 4px}
+.el-compact .el-sense-list{gap:1px;margin:6px 0}.el-compact .el-core-text span{display:inline}.el-compact .el-core-text span+span:before{content:' / '}
+.el-core-source{font-size:11px;color:#b4c8d8;line-height:1.6;margin:5px 0}
+.el-usage{margin:12px 0 0;padding:12px;border-radius:12px;background:#0e1b2c;border:1px solid #30465e}
+.el-usage div+div{margin-top:8px}.el-usage b{display:block;color:#e3f0f9;font-size:14px}.el-usage small{color:#b8d0db;font-size:12px}
+.el-reference{border:1px solid #334a60;border-radius:12px;margin-top:12px;padding:5px 8px;background:#101e30}
+.el-reference>summary{padding:9px 5px;cursor:pointer;color:#b7d9e1;font-weight:700;font-size:13px}
+.el-other{font-size:13px;color:#b6c8d9;line-height:1.7}.el-other .el-core-text{color:#bed0df;font-size:14px;font-weight:500}
+@media(max-width:420px){.el-sense-row{grid-template-columns:68px minmax(0,1fr);gap:8px}.el-compact .el-sense-row{grid-template-columns:55px minmax(0,1fr)}}
+
 </style></head>
 <body><div class="shell"><div style="padding:10px 2px 2px"><a href="../" target="_self" style="color:#a8c7ff;text-decoration:none;font-weight:700;font-size:13px;display:inline-flex;align-items:center;min-height:38px">← USCPA Word Labへ戻る</a></div><header class="top"><div class="logo">E.</div><div><strong>ENGLISH LAB</strong><small>Build your English. Every day.</small></div><div class="streak" id="streak">🔥 0日</div></header><main id="app"></main></div><nav class="nav"><button data-page="home" class="active"><span>⌂</span>ホーム</button><button data-page="study"><span>▣</span>学習</button><button data-page="library"><span>▤</span>単語帳</button><button data-page="settings"><span>⚙</span>設定</button></nav><div class="toast" id="toast"></div>
 <script>
@@ -144,7 +163,7 @@ function dictDetails(x){
  out+='<details class="dict-extra"><summary>英英辞書・品詞・用例</summary><p class="muted">無料英英辞書の原文。用例のない語もあります。</p><button class="btn small secondary" data-en-dict="'+el(x.id)+'">品詞・英語例文を取得</button><div class="en-result"></div></details><p><a href="https://dictionary.cambridge.org/dictionary/english/'+encodeURIComponent(dkey(x.term))+'" target="_blank" rel="noopener noreferrer">外部辞書で確認 ↗</a></p></div>';
  return out
 }
-function dictCard(x){return '<details class="dict-card" data-dict-id="'+el(x.id)+'"><summary>全語義・品詞・例文を見る</summary>'+dictDetails(x)+'<div class="dict-detail"><button class="btn small outline" data-edit-meaning="'+el(x.id)+'">自分の訳を編集</button>'+(page==="library"?'<div class="grid2" style="margin-top:10px"><button class="btn small secondary" data-quick-grade="missed" data-word-id="'+el(x.id)+'">もう一度</button><button class="btn small" data-quick-grade="known" data-word-id="'+el(x.id)+'">覚えた ✓</button></div><p class="muted">この単語の判定を記録します。途中の学習セッションは維持されます。</p>':"")+'</div></details>'}
+function dictCard(x){return '<details class="dict-card" data-dict-id="'+el(x.id)+'"><summary>主要語義・その他の意味・辞書を詳しく見る</summary>'+dictDetails(x)+'<div class="dict-detail"><button class="btn small outline" data-edit-meaning="'+el(x.id)+'">自分の訳を編集</button>'+(page==="library"?'<div class="grid2" style="margin-top:10px"><button class="btn small secondary" data-quick-grade="missed" data-word-id="'+el(x.id)+'">もう一度</button><button class="btn small" data-quick-grade="known" data-word-id="'+el(x.id)+'">覚えた ✓</button></div><p class="muted">この単語の判定を記録します。途中の学習セッションは維持されます。</p>':"")+'</div></details>'}
 async function englishEntry(term){
  var key=dkey(term);if(englishCache.has(key))return englishCache.get(key);
  var cached=await cacheGet("en-v1-"+key);if(Array.isArray(cached)){englishCache.set(key,cached);return cached}
@@ -159,10 +178,11 @@ function enHTML(arr){
 function bindDict(root){
  root.querySelectorAll("[data-edit-meaning]").forEach(function(b){b.onclick=function(){var x=itemFor(b.dataset.editMeaning);if(!x)return;var value=prompt("自分の訳を入力（空欄で辞書表示に戻す）",x.userMeaning||primary(x));if(value===null)return;var prev=x.userMeaning;x.userMeaning=value.trim();if(!save()){x.userMeaning=prev;return}persistSession();render();toast("自分の訳を保存しました")}});
  root.querySelectorAll("[data-quick-grade]").forEach(function(b){b.onclick=function(){var x=itemFor(b.dataset.wordId);if(!x)return;recordGrade(x,b.dataset.quickGrade==="known");save();persistSession();render();toast("判定を保存しました")}});
- root.querySelectorAll("details.dict-card").forEach(function(d){d.ontoggle=function(){if(d.open){var b=d.querySelector("[data-jp-dict]");if(b&&!b.disabled)b.click()}}});
+ root.querySelectorAll("details.dict-card").forEach(function(d){d.ontoggle=function(){if(d.open&&!d.querySelector(".el-reference")){var b=d.querySelector("[data-jp-dict]");if(b&&!b.disabled)b.click()}}});
+ root.querySelectorAll("details.el-reference").forEach(function(d){d.ontoggle=function(){if(d.open){var b=d.querySelector("[data-jp-dict]");if(b&&!b.disabled)b.click()}}});
  root.querySelectorAll("details.dict-extra").forEach(function(d){d.ontoggle=function(){if(d.open){var b=d.querySelector("[data-en-dict]"),o=d.querySelector(".en-result");if(b&&!b.disabled&&o&&!o.textContent.trim())b.click()}}});
  root.querySelectorAll("[data-say]").forEach(function(b){b.onclick=function(){speak(b.dataset.say)}});
- root.querySelectorAll("[data-jp-dict]").forEach(function(b){b.onclick=async function(){var x=itemFor(b.dataset.jpDict);if(!x)return;b.disabled=true;b.textContent="取得中…";try{await loadLetter(letterOf(x.term),false);var host=b.closest(".dict-detail");if(host&&host.isConnected){var outer=host.parentElement;host.outerHTML=dictDetails(x);bindDict(outer)}}catch(e){if(b.isConnected){b.disabled=false;b.textContent="再試行";toast("辞書を取得できませんでした")}}}});
+ root.querySelectorAll("[data-jp-dict]").forEach(function(b){b.onclick=async function(){var x=itemFor(b.dataset.jpDict);if(!x)return;b.disabled=true;b.textContent="取得中…";try{await loadLetter(letterOf(x.term),false);var host=b.closest(".el-meaning-detail")||b.closest(".dict-detail");if(host&&host.isConnected){var outer=host.parentElement;host.outerHTML=dictDetails(x);bindDict(outer)}}catch(e){if(b.isConnected){b.disabled=false;b.textContent="再試行";toast("辞書を取得できませんでした")}}}});
  root.querySelectorAll("[data-en-dict]").forEach(function(b){b.onclick=async function(){var x=itemFor(b.dataset.enDict),out=b.parentElement.querySelector(".en-result");if(!x||!out)return;b.disabled=true;out.textContent="取得中…";try{out.innerHTML=enHTML(await englishEntry(x.term));bindDict(out)}catch(e){out.textContent="取得できませんでした。通信を確認して再試行してください。"}finally{b.disabled=false}}});
 }
 function coverage(){var all=data.words.concat(data.phrases),checked=all.filter(function(x){return dictMaps.has(letterOf(x.term))}),found=checked.filter(function(x){return meanings(x).length});return {all:all.length,checked:checked.length,found:found.length,missing:checked.length-found.length}}
@@ -210,8 +230,8 @@ function recordGrade(x,ok){var old=data.review[x.id]||{reps:0,iv:0},r={reps:ok?o
 function grade(x,ok){if(!session||session.i<session.frontier||session.queue[session.i]?.id!==x.id)return;recordGrade(x,ok);if(ok)session.score++;else session.miss++;session.i++;session.frontier=session.i;session.show=false;session.selected=null;save();persistSession();render()}
 
 function library(){
- var src=libKind==="words"?data.words:data.phrases,items=src.filter(function(x){return (!search||dkey(x.term).includes(dkey(search))||x.ja.includes(search)||primary(x).includes(search)||meanings(x).some(function(v){return v.includes(search)}))&&(filter==="all"||(filter==="favs"&&data.favs[x.id])||(filter==="due"&&due([x]).length)||(filter==="new"&&!data.review[x.id])||(filter==="weak"&&data.review[x.id]&&(data.review[x.id].reps===0||data.review[x.id].lastRating==="hard"))||(filter==="known"&&data.review[x.id]&&data.review[x.id].reps>0)||(filter==="dict-missing"&&["missing","candidate"].includes(qStatus(x))&&!qComplete(x))||(filter==="dict-ai"&&!!qEntry(x)))&&(libPos==="all"||parts(x).includes(libPos))}),show=items.slice(0,libLimit);
- app.innerHTML=shell("My vocabulary","英単語・品詞・意味・用例を確認。")+'<div class="row"><span class="pill">'+n(items.length)+'件</span><span class="muted">'+n(show.length)+'件を表示</span></div><input id="search" class="field" placeholder="英語・日本語で検索" value="'+el(search)+'"><div class="chips">'+[["all","すべて"],["new","未学習"],["weak","苦手"],["known","覚えた"],["due","復習"],["favs","お気に入り"],["dict-missing","辞書未一致"],["dict-ai","AI補完済"]].map(function(f){return '<button class="btn small '+(filter===f[0]?"":"secondary")+'" data-filter="'+f[0]+'">'+f[1]+'</button>'}).join("")+'</div><div class="grid2"><select id="lib-kind" class="field"><option value="words">英単語</option><option value="phrases">フレーズ</option></select><select id="lib-pos" class="field">'+["all","名詞","可算名詞","不可算名詞","動詞","自動詞","他動詞","形容詞","副詞","前置詞","代名詞","接続詞","冠詞","熟語","句動詞"].map(function(p){return '<option value="'+p+'">'+(p==="all"?"すべての品詞":p)+'</option>'}).join("")+'</select></div><section class="card">'+show.map(function(x){var p=parts(x);return '<div class="dict-list-row"><div class="word"><div class="grow"><b>'+el(x.term)+'</b><small>'+el(brief(x))+'</small><span class="dict-mini">'+el(p.length?p.join("・"):"品詞未取得")+'</span><span class="el-list-status">'+el(elStatus(x))+'</span></div><button class="btn small secondary" data-say="'+el(x.term)+'">▶</button><button class="btn small secondary" data-fav="'+el(x.id)+'">'+(data.favs[x.id]?"★":"☆")+'</button></div>'+dictCard(x)+'</div>'}).join("")+(show.length?"":'<p class="muted">該当する項目はありません。</p>')+'</section>'+(items.length>show.length?'<button class="btn secondary full" id="lib-more">さらに表示</button>':"");
+ var src=libKind==="words"?data.words:data.phrases,items=src.filter(function(x){return (!search||dkey(x.term).includes(dkey(search))||x.ja.includes(search)||primary(x).includes(search)||meanings(x).some(function(v){return v.includes(search)})||[...(qEntry(x)?.general||[]),...(qEntry(x)?.business||[]),...(qEntry(x)?.accounting||[]),...elMeaningModel(x).other.flatMap(v=>v.slice(1)),...elMeaningModel(x).usage.flat()].some(v=>String(v).includes(search)))&&(filter==="all"||(filter==="favs"&&data.favs[x.id])||(filter==="due"&&due([x]).length)||(filter==="new"&&!data.review[x.id])||(filter==="weak"&&data.review[x.id]&&(data.review[x.id].reps===0||data.review[x.id].lastRating==="hard"))||(filter==="known"&&data.review[x.id]&&data.review[x.id].reps>0)||(filter==="dict-missing"&&["missing","candidate"].includes(qStatus(x))&&!qComplete(x))||(filter==="dict-ai"&&!!qEntry(x)))&&(libPos==="all"||parts(x).includes(libPos))}),show=items.slice(0,libLimit);
+ app.innerHTML=shell("My vocabulary","英単語・品詞・意味・用例を確認。")+'<div class="row"><span class="pill">'+n(items.length)+'件</span><span class="muted">'+n(show.length)+'件を表示</span></div><input id="search" class="field" placeholder="英語・日本語で検索" value="'+el(search)+'"><div class="chips">'+[["all","すべて"],["new","未学習"],["weak","苦手"],["known","覚えた"],["due","復習"],["favs","お気に入り"],["dict-missing","辞書未一致"],["dict-ai","AI補完済"]].map(function(f){return '<button class="btn small '+(filter===f[0]?"":"secondary")+'" data-filter="'+f[0]+'">'+f[1]+'</button>'}).join("")+'</div><div class="grid2"><select id="lib-kind" class="field"><option value="words">英単語</option><option value="phrases">フレーズ</option></select><select id="lib-pos" class="field">'+["all","名詞","可算名詞","不可算名詞","動詞","自動詞","他動詞","形容詞","副詞","前置詞","代名詞","接続詞","冠詞","熟語","句動詞"].map(function(p){return '<option value="'+p+'">'+(p==="all"?"すべての品詞":p)+'</option>'}).join("")+'</select></div><section class="card">'+show.map(function(x){var p=parts(x);return '<div class="dict-list-row"><div class="word"><div class="grow"><b>'+el(x.term)+'</b>'+elCoreHTML(x,true)+'<span class="el-list-status">'+el(elStatus(x))+'</span></div><button class="btn small secondary" data-say="'+el(x.term)+'">▶</button><button class="btn small secondary" data-fav="'+el(x.id)+'">'+(data.favs[x.id]?"★":"☆")+'</button></div>'+dictCard(x)+'</div>'}).join("")+(show.length?"":'<p class="muted">該当する項目はありません。</p>')+'</section>'+(items.length>show.length?'<button class="btn secondary full" id="lib-more">さらに表示</button>':"");
  bindDict(app);var kind=document.getElementById("lib-kind"),p=document.getElementById("lib-pos");kind.value=libKind;p.value=libPos;kind.onchange=function(){libKind=kind.value;libLimit=60;render()};p.onchange=function(){libPos=p.value;libLimit=60;render()};var more=document.getElementById("lib-more");if(more)more.onclick=function(){libLimit+=60;library()};
  var inp=document.getElementById("search");inp.oninput=function(){var pos=inp.selectionStart;search=inp.value;libLimit=60;library();var next=document.getElementById("search");next.focus();next.setSelectionRange(pos,pos)};
  document.querySelectorAll("[data-filter]").forEach(function(b){b.onclick=function(){filter=b.dataset.filter;libLimit=60;render()}});
@@ -267,7 +287,7 @@ function qArray(v){return Array.isArray(v)?Array.from(new Set(v.map(function(t){
 function qValidate(raw,words){var v=JSON.parse(raw.replace(/^\s*\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60\s*$/,""));if(!v||v.schema!=="english-lab-quality-v1"||!Array.isArray(v.entries)||!v.entries.length||v.entries.length>10000)throw Error("補完JSONの形式を確認してください");var lookup=new Map(words.map(function(x){return [x.id,x]})),seen=new Set(),result=Object.create(null);v.entries.forEach(function(e){if(!e||typeof e.id!=="string"||seen.has(e.id))throw Error("IDの重複または不正");var x=lookup.get(e.id);if(!x||x.term!==e.term)throw Error("登録語と一致しないID・英語: "+String(e.term));seen.add(e.id);var row={term:x.term,pos:qArray(e.pos),general:qArray(e.general),business:qArray(e.business),accounting:qArray(e.accounting),example:qText(e.example,600),translation:qText(e.translation,600),source:"AI補完（未校正）"};if(!row.pos.length||!row.general.length||!row.example||!row.translation)throw Error("品詞・一般語義・例文・訳が不足: "+x.term);result[e.id]=row});return result}
 async function qMergeFiles(files,words){var all=Object.create(null);for(var file of files){var rows;try{rows=qValidate(await file.text(),words)}catch(e){throw Error(file.name+": "+e.message)}for(var id of Object.keys(rows)){if(all[id]&&JSON.stringify(all[id])!==JSON.stringify(rows[id]))throw Error("複数ファイル間で内容が異なるID: "+id);all[id]=rows[id]}}return JSON.stringify({schema:"english-lab-quality-v1",entries:Object.keys(all).map(function(id){return Object.assign({id:id},all[id])})})}
 async function qPersist(v){var db=await dbOpen();try{await new Promise(function(resolve,reject){var tx=db.transaction("entries","readwrite");tx.objectStore("entries").put(v,qualityStoreKey);tx.oncomplete=resolve;tx.onerror=function(){reject(tx.error||Error("保存失敗"))};tx.onabort=function(){reject(tx.error||Error("保存中断"))}})}finally{db.close()}}
-async function qInit(){var old=await cacheGet(qualityStoreKey);if(old&&typeof old==="object"&&!Array.isArray(old))qualityData=Object.assign(Object.create(null),old);var statuses=await cacheGet("quality-english-v2");if(statuses&&typeof statuses==="object")qualityEnglish=Object.assign(Object.create(null),statuses);qualityReady=true;if(page==="home"||page==="settings")render()}
+async function qInit(){var old=await cacheGet(qualityStoreKey);if(old&&typeof old==="object"&&!Array.isArray(old))qualityData=Object.assign(Object.create(null),old);var statuses=await cacheGet("quality-english-v2");if(statuses&&typeof statuses==="object")qualityEnglish=Object.assign(Object.create(null),statuses);qualityReady=true;if(page==="home"||page==="settings"||page==="library"||(page==="study"&&session?.show))render()}
 function qBatchItems(items,size){var count=size==="all"?items.length:Number(size);if(!Number.isInteger(count)||count<1)return [];return items.slice(0,count)}
 function qPrompt(items){return "英語学習用の辞書データを補完してください。対象はTOEIC・ビジネス英語・USCPAです。IDとtermを一切変更しない。品詞と主要な一般語義は日本語の配列、ビジネス・会計上の意味は該当する場合のみ配列に記載し、該当しない場合は空配列。自然な自作英文例文と日本語訳を1つ。曖昧な語義は断定せず、存在しない専門用法を作らない。回答はJSONのみ、schema: english-lab-quality-v1、entries配列、各要素のキーは id,term,pos,general,business,accounting,example,translation。参考の登録時訳は誤りの可能性があるため検証し、原形と活用形を区別する。対象は全"+items.length+"件。可能なら回答をダウンロード可能なJSONファイルにする。1回で全件を出力できない場合は、完全なJSONオブジェクト単位で100〜200件ずつ分割し、ファイル名に連番を付ける。途中で切れた不正なJSONや省略記号は返さない。全件を処理したと断言せず、未処理があれば次の回答で続ける。対象:\n"+JSON.stringify(items.map(function(x){return {id:x.id,term:x.term,registeredMeaning:x.ja}}))}
 function qDetail(x){var hit=qHits(x),v=qEntry(x),out="";if(hit.length)out+='<h3>原形・表記の候補（要確認）</h3>'+hit.map(function(h){return '<div class="dict-senses"><b>'+el(h.term)+'</b><p>'+el(h.meanings.join(" / "))+'</p></div>'}).join("");if(v){out+='<h3>AI補完（未校正）</h3>'+[["品詞",v.pos],["一般的な意味",v.general],["ビジネス英語",v.business],["会計英語",v.accounting]].filter(function(a){return a[1]&&a[1].length}).map(function(a){return '<div class="dict-sense"><b>'+el(a[0])+'</b><span>'+el(a[1].join(" / "))+'</span></div>'}).join("")+'<div class="dict-example"><b>'+el(v.example)+'</b><small>'+el(v.translation)+'</small><button class="btn small secondary" data-say="'+el(v.example)+'">▶ 例文を聞く</button></div><p class="muted">AI生成の補足です。登録時訳・辞書原文・自分の訳は保持されます。</p>'}return out}
@@ -279,7 +299,7 @@ englishEntry=async function(term){var key=dkey(term);if(qualityEnglish[key]==="n
 function qPanel(){
  var c=qCounts(),items=qualityOpen?qList():[],rows=items.slice(qualityOffset,qualityOffset+30);
  return '<section class="card"><h2>辞書の照合・品質管理</h2><p class="muted">辞書とAI補完を区別。学習記録は変更しません。</p><div class="bar"><i style="width:'+Math.round(100*(c.all-c.pending)/Math.max(1,c.all))+'%"></i></div><p id="dict-status" class="muted">'+el(dictBusy?dictStatus:"照合 "+n(c.all-c.pending)+" / "+n(c.all)+"件")+'</p><div class="grid2"><div class="metric"><b>'+n(c.exact)+'</b><small>英和辞書 完全一致</small></div><div class="metric"><b>'+n(c.candidate)+'</b><small>原形・表記候補（要確認）</small></div><div class="metric"><b>'+n(c.missing)+'</b><small>辞書候補なし</small></div><div class="metric"><b>'+n(c.remaining)+'</b><small>未一致・補完待ち</small></div></div><p class="muted">英英辞書取得 '+n(c.en)+'件 / AI補完 '+n(c.ai)+'件（重複あり）・未照合 '+n(c.pending)+'件</p><button id="dict-all" class="btn secondary full" '+(dictBusy||qualityBusy||qualitySaving?"disabled":"")+'>全登録語を照合・再照合</button><button id="q-open" class="btn secondary full">'+(qualityOpen?"品質管理を閉じる":"未一致一覧・AI補完を開く")+'</button>'+
- (qualityOpen?'<label>対象</label><select id="q-mode" class="field"><option value="missing">未一致・補完待ち</option><option value="candidate">原形・表記候補</option><option value="quality">全登録語のAI補完不足（一致済み含む）</option><option value="supplemented">AI補完済み</option></select><p class="muted">'+n(items.length)+'件 / '+(items.length?qualityOffset+1:0)+'〜'+Math.min(items.length,qualityOffset+30)+'件表示</p>'+rows.map(function(x){return '<div class="dict-list-row"><b>'+el(x.term)+'</b><p class="muted">'+el(x.ja)+' / '+el(({exact:"完全一致",candidate:"原形候補",missing:"候補なし",pending:"未照合"})[qStatus(x)])+(qHasEnglish(x)?" / 英英取得済":"")+(qEntry(x)?" / AI補完済":"")+'</p>'+dictCard(x)+'</div>'}).join("")+'<div class="grid2"><button class="btn secondary" id="q-prev" '+(qualityOffset===0?"disabled":"")+'>← 前へ</button><button class="btn secondary" id="q-next" '+(qualityOffset+30>=items.length?"disabled":"")+'>次へ →</button></div><button id="q-en" class="btn secondary full" '+(qualityBusy||dictBusy||qualitySaving||!rows.length?"disabled":"")+'>表示中の未取得語を英英辞書で補完</button><label>AI補完の一括件数（一覧の表示件数とは別）</label><select id="q-batch" class="field"><option value="30">30件</option><option value="100">100件</option><option value="200">200件（推奨）</option><option value="300">300件</option><option value="500">500件</option><option value="1000">1,000件</option><option value="all">対象の全件</option></select><p class="muted">対象の先頭から '+n(qBatchItems(items,qualityBatch).length)+'件を生成。大量の場合はJSONファイルを分割して取り込めます。</p><button id="q-generate" class="btn full" '+(!items.length||qualitySaving?"disabled":"")+'>AI補完プロンプトを一括生成</button><a class="btn secondary full" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く ↗</a>'+(qualityPrompt?'<label>生成プロンプト</label><textarea id="q-prompt" class="field" rows="5" readonly>'+el(qualityPrompt)+'</textarea><button id="q-copy" class="btn secondary full">プロンプトをコピー</button><button id="q-download-prompt" class="btn secondary full">プロンプトをテキストファイルで保存</button>':"")+'<label>AI補完JSON（新規登録ではなく既存語を補完）</label><textarea id="q-draft" class="field" rows="5" placeholder="ChatGPTの回答JSONを貼り付け">'+el(qualityDraft)+'</textarea><button id="q-import" class="btn full" '+(!qualityReady||qualitySaving?"disabled":"")+'>検証して補完データを取り込む</button><button id="q-export" class="btn secondary full" '+(!qualityReady||qualitySaving?"disabled":"")+'>補完データ専用バックアップを書き出す</button><label>補完JSONファイルを一括取り込み（複数選択可）</label><input id="q-restore" class="field" type="file" multiple accept=".json,application/json" '+(!qualityReady||qualitySaving?"disabled":"")+'>':"")+'<p id="q-message" class="muted" aria-live="polite">'+el(qualityMessage)+'</p><small class="muted">候補・英英辞書・AI補完は完全一致とは別集計。AI補完は未校正です。</small></section>'
+ (qualityOpen?'<label>対象</label><select id="q-mode" class="field"><option value="missing">未一致・補完待ち</option><option value="candidate">原形・表記候補</option><option value="quality">全登録語のAI補完不足（一致済み含む）</option><option value="core">主要語義・品詞別の整理不足</option><option value="supplemented">AI補完済み</option></select><p class="muted">'+n(items.length)+'件 / '+(items.length?qualityOffset+1:0)+'〜'+Math.min(items.length,qualityOffset+30)+'件表示</p>'+rows.map(function(x){return '<div class="dict-list-row"><b>'+el(x.term)+'</b><p class="muted">'+el(x.ja)+' / '+el(({exact:"完全一致",candidate:"原形候補",missing:"候補なし",pending:"未照合"})[qStatus(x)])+(qHasEnglish(x)?" / 英英取得済":"")+(qEntry(x)?" / AI補完済":"")+'</p>'+dictCard(x)+'</div>'}).join("")+'<div class="grid2"><button class="btn secondary" id="q-prev" '+(qualityOffset===0?"disabled":"")+'>← 前へ</button><button class="btn secondary" id="q-next" '+(qualityOffset+30>=items.length?"disabled":"")+'>次へ →</button></div><button id="q-en" class="btn secondary full" '+(qualityBusy||dictBusy||qualitySaving||!rows.length?"disabled":"")+'>表示中の未取得語を英英辞書で補完</button><label>AI補完の一括件数（一覧の表示件数とは別）</label><select id="q-batch" class="field"><option value="30">30件</option><option value="100">100件</option><option value="200">200件（推奨）</option><option value="300">300件</option><option value="500">500件</option><option value="1000">1,000件</option><option value="all">対象の全件</option></select><p class="muted">対象の先頭から '+n(qBatchItems(items,qualityBatch).length)+'件を生成。大量の場合はJSONファイルを分割して取り込めます。</p><button id="q-generate" class="btn full" '+(!items.length||qualitySaving?"disabled":"")+'>AI補完プロンプトを一括生成</button><a class="btn secondary full" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPTを開く ↗</a>'+(qualityPrompt?'<label>生成プロンプト</label><textarea id="q-prompt" class="field" rows="5" readonly>'+el(qualityPrompt)+'</textarea><button id="q-copy" class="btn secondary full">プロンプトをコピー</button><button id="q-download-prompt" class="btn secondary full">プロンプトをテキストファイルで保存</button>':"")+'<label>AI補完JSON（新規登録ではなく既存語を補完）</label><textarea id="q-draft" class="field" rows="5" placeholder="ChatGPTの回答JSONを貼り付け">'+el(qualityDraft)+'</textarea><button id="q-import" class="btn full" '+(!qualityReady||qualitySaving?"disabled":"")+'>検証して補完データを取り込む</button><button id="q-export" class="btn secondary full" '+(!qualityReady||qualitySaving?"disabled":"")+'>補完データ専用バックアップを書き出す</button><label>補完JSONファイルを一括取り込み（複数選択可）</label><input id="q-restore" class="field" type="file" multiple accept=".json,application/json" '+(!qualityReady||qualitySaving?"disabled":"")+'>':"")+'<p id="q-message" class="muted" aria-live="polite">'+el(qualityMessage)+'</p><small class="muted">候補・英英辞書・AI補完は完全一致とは別集計。AI補完は未校正です。</small></section>'
 }
 auditPanel=qPanel;
 async function qImport(raw){if(qualitySaving||!qualityReady)return;try{var incoming=qValidate(raw,qWords()),ids=Object.keys(incoming),replace=ids.filter(function(k){return !!qualityData[k]}).length;if(!confirm(ids.length+"件を補完します。既存補完の更新 "+replace+"件。学習記録・登録時訳は変更しません。実行しますか？"))return;qualitySaving=true;var next=Object.assign(Object.create(null),qualityData,incoming);await qPersist(next);qualityData=next;qualityDraft="";qualityPrompt="";qualityOffset=0;qualityMessage=n(ids.length)+"件の補完を保存しました"}catch(e){qualityMessage="取り込み失敗: "+e.message}finally{qualitySaving=false;if(page==="home"||page==="settings")render()}}
@@ -363,7 +383,7 @@ sessionUI=function(){
  if(session.i>=session.queue.length){const nowDue=due(allowed()).length;app.innerHTML=shell('学習結果','今回の回答を記録しました。')+'<section class="card"><div class="el-metrics"><div class="metric"><b>'+n(session.score)+'</b><small>覚えた</small></div><div class="metric"><b>'+n(session.hard||0)+'</b><small>難しい</small></div><div class="metric"><b>'+n(session.miss)+'</b><small>もう一度</small></div></div><p class="el-note">スキップ '+n(session.skipped||0)+'件（未判定）</p><p class="el-status" data-el-pending>'+elPending()+'</p></section><button class="btn full" id="el-more-review" '+(!nowDue?'disabled':'')+'>期限到来の復習へ（'+nowDue+'件）</button>'+studyNav()+'<button class="btn secondary full" id="el-finish">学習メニューに戻る</button>';bindStudyNav();document.getElementById('el-finish').onclick=elExit;document.getElementById('el-more-review').onclick=()=>startStudy(null,'review');return}
  const x=session.queue[session.i],reviewing=session.i<session.frontier,cloze=data.mode==='context'?elCloze(x):null,mode=data.mode==='context'&&!cloze?'en-ja':data.mode,show=session.show||reviewing,ex=elExample(x),p=parts(x),q=mode==='ja-en'?brief(x):mode==='listen'?'音声を聞いて想起':mode==='context'?cloze:x.term;
  const count=session.queue.length;let h='<div class="row"><span class="eyebrow">'+(reviewing?'回答済み':'CARD')+' '+(session.i+1)+' / '+count+'</span><span class="tag">STEP '+el(x.stage)+'</span></div><div class="bar"><i style="width:'+Math.round(session.frontier/Math.max(1,count)*100)+'%"></i></div><div class="el-status">'+el(elStatus(x))+' · '+(data.mode==='context'&&!cloze?'例文なし：英→日':mode==='ja-en'?'日本語→英語':mode==='listen'?'音声→意味':mode==='context'?'例文穴埋め':mode==='choice'?'4択':'英語→日本語')+'</div><div class="el-card"><div class="el-question"><div class="el-label">'+(show?'ANSWER':'思い出してみる')+'</div><div class="el-term">'+el(q)+'</div>'+((mode==='en-ja'||mode==='choice'||mode==='listen'||show)?'<button class="btn small secondary" id="voice">発音を聞く ▶</button>':'')+'</div>';
- if(show){h+='<div class="el-answer">'+((mode==='ja-en'||mode==='listen'||mode==='context')?'<div class="el-term" style="font-size:28px">'+el(x.term)+'</div>':'')+(p.length?'<div class="dict-tags">'+p.map(v=>'<span>'+el(v)+'</span>').join('')+'</div>':'')+'<div class="el-label" style="margin-top:10px">主要な意味</div><div class="el-meaning">'+el(primary(x))+'</div>';
+ if(show){h+='<div class="el-answer">'+((mode==='ja-en'||mode==='listen'||mode==='context')?'<div class="el-term" style="font-size:28px">'+el(x.term)+'</div>':'')+'<div class="el-label">最優先 · 主要な意味（品詞別）</div>'+elCoreHTML(x)+elUsageHTML(x);
  if(mode==='choice'&&session.selected)h+='<p class="el-note">'+(session.selected===x.id?'選択した答えは一致しました。':'選択した答えは一致しません。')+' 自分で想起できたかで判定してください。</p>';
  if((mode==='ja-en'||mode==='context')&&session.typed)h+='<p class="el-note">入力：'+el(session.typed)+' · '+(dkey(session.typed)===dkey(x.term)?'表記一致':'表記不一致（別の正答もあり得ます）')+'</p>';
  if(ex)h+='<div class="el-example"><div class="el-label">EXAMPLE · '+el(ex.source)+'</div><b>'+el(ex.en)+'</b><p>'+el(ex.ja)+'</p><button class="btn small secondary" data-say="'+el(ex.en)+'">例文を聞く ▶</button></div>';
@@ -371,7 +391,7 @@ sessionUI=function(){
  if(!show&&mode==='choice')h+='<div class="choices">'+options(x).map(o=>'<button class="choice" data-choice="'+el(o.id)+'">'+el(brief(o))+'</button>').join('')+'</div>';
  if(!show&&(mode==='ja-en'||mode==='context'))h+='<input class="field" id="el-typed" value="'+el(session.typed||'')+'" placeholder="英語を入力（任意）" autocomplete="off" autocapitalize="off" spellcheck="false">';
  h+='<div class="el-sticky">'+(!show?'<button class="btn full" id="reveal">答えを確認</button>':reviewing?'<button class="btn full" id="continue-reviewed">次へ →</button>':elRatingButtons(x))+'</div>';
- if(show)h+=reviewing?'<p class="el-note">回答済みのカードです。記録は変更されません。</p>':'<p class="el-note">もう一度＝思い出せない／難しい＝正答したが曖昧／覚えた＝自力で正答。</p>';
+ if(show)h+=reviewing?'<p class="el-note">回答済みのカードです。記録は変更されません。</p>':'<p class="el-note">もう一度＝思い出せない／難しい＝正答したが曖昧／覚えた＝主要な意味を自力で想起。その他の語義は覚えなくても判定できます。</p>';
  if(show)h+=dictCard(x);h+=studyNav()+'<div class="el-tools"><button class="btn small secondary" id="el-skip" '+(reviewing?'disabled':'')+'>スキップ</button><button class="btn small secondary" id="el-fav">'+(data.favs[x.id]?'★ お気に入り':'☆ お気に入り')+'</button></div><p class="el-status" data-el-pending>'+elPending()+'</p><details class="el-study-settings"><summary>セッションを終了</summary><p class="el-note">回答済みの履歴は残り、未回答は判定されません。</p><button class="btn secondary full" id="el-end">学習メニューに戻る</button></details>';
  app.innerHTML=h;bindStudyNav();bindDict(app);document.getElementById('voice')?.addEventListener('click',()=>speak(x.term));document.getElementById('reveal')?.addEventListener('click',()=>{session.show=true;persistSession();render()});document.getElementById('continue-reviewed')?.addEventListener('click',()=>moveStudyCard(1));document.getElementById('el-typed')?.addEventListener('input',e=>{session.typed=e.target.value;persistSession()});document.getElementById('el-typed')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){session.show=true;persistSession();render()}});app.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{session.selected=b.dataset.choice;session.show=true;persistSession();render()});app.querySelectorAll('[data-session-grade]').forEach(b=>b.onclick=()=>elGrade(x,b.dataset.sessionGrade));document.getElementById('el-skip').onclick=elSkip;document.getElementById('el-fav').onclick=()=>{data.favs[x.id]=!data.favs[x.id];save();render()};document.getElementById('el-end').onclick=()=>{if(confirm('今回のセッションを終了しますか？'))elExit()};
 };
@@ -383,6 +403,167 @@ const elOldSettings=settings;
 settings=function(){elOldSettings();const target=app.querySelector('#level')?.closest('section');if(target){target.insertAdjacentHTML('beforeend','<label for="el-retention">目標記憶保持率</label><select class="field" id="el-retention">'+[.85,.9,.95].map(v=>'<option value="'+v+'">'+Math.round(v*100)+'%</option>').join('')+'</select><p class="el-note">初期値90%。FSRS-6標準パラメーター、1分・10分の短期復習。保持率は推定目標であり保証値ではありません。旧履歴は次回評価時に推定移行します。</p>');const s=document.getElementById('el-retention');s.value=retention;s.onchange=()=>{const v=Number(s.value);if([.85,.9,.95].includes(v)){retention=v;try{localStorage.setItem(RETENTION_KEY,String(v))}catch(e){}toast('次回判定から適用します')}}}};
 function elTick(){const nodes=document.querySelectorAll('[data-el-pending]');if(!nodes.length)return;const pending=elPending();for(const node of nodes)node.textContent=pending;const b=document.getElementById('el-more-review');if(b){const count=due(allowed()).length;b.disabled=!count;b.textContent='期限到来の復習へ（'+count+'件）'}const buttons=['el-mix','el-review'];const count=due(allowed()).length;for(const v of document.querySelectorAll('[data-el-due]'))v.textContent=count;for(const v of document.querySelectorAll('[data-el-short]'))v.textContent=elShort(allowed()).length;for(const id of buttons){const elb=document.getElementById(id);if(elb&&count)elb.disabled=false}}
 window.addEventListener('focus',elTick);document.addEventListener('visibilitychange',elTick);window.addEventListener('pagehide',persistSession);setInterval(elTick,5000);
+
+
+/* Learning priorities are pedagogical selections, not corpus frequency statistics. */
+const elCoreManual={
+ issue:[['名詞','問題・論点','発行物・号'],['動詞','発行する','交付する']],
+ account:[['名詞','口座','勘定・取引先'],['動詞','account for：割合を占める・説明する']],
+ run:[['動詞','走る','運営する・稼働する'],['名詞','走ること']],
+ set:[['動詞','置く','設定する・決める'],['名詞','一組・セット'],['形容詞','決まった']],
+ get:[['動詞','得る・受け取る','〜になる・着く']],
+ take:[['動詞','取る・持っていく','時間を要する・引き受ける']],
+ make:[['動詞','作る','〜させる'],['名詞','製造元・型']],
+ work:[['名詞','仕事・業務','作品'],['動詞','働く','機能する・うまくいく']],
+ present:[['形容詞','現在の','出席している'],['名詞','贈り物','現在'],['動詞','提示する','発表する']],
+ lead:[['動詞','導く・率いる','〜につながる'],['名詞','先頭・主導権','手掛かり']],
+ charge:[['名詞','料金','責任・管理'],['動詞','請求する','充電する']],
+ interest:[['名詞','興味・関心','利息'],['動詞','興味を持たせる']],
+ apply:[['動詞','応募・申請する','適用する・当てはまる']],
+ address:[['名詞','住所'],['動詞','対処する','話しかける']],
+ record:[['名詞','記録・実績'],['動詞','記録する','録音する']],
+ report:[['名詞','報告書・報告'],['動詞','報告する']],
+ subject:[['名詞','主題・科目','対象・主語'],['形容詞','subject to：〜を条件とする・〜の対象となる']],
+ consider:[['動詞','検討する・考慮する','〜とみなす']],
+ provide:[['動詞','提供する・供給する']],
+ available:[['形容詞','利用できる・入手できる','予定が空いている']],
+ due:[['形容詞','期限の・支払うべき','到着予定の']],
+ balance:[['名詞','均衡','残高'],['動詞','釣り合わせる・両立する']],
+ contract:[['名詞','契約・契約書'],['動詞','契約する','縮む']],
+ practice:[['名詞','練習','実務・慣行'],['動詞','練習する・実践する']],
+ particular:[['形容詞','特定の','特別の']],
+ matter:[['名詞','事柄・問題','物質'],['動詞','重要である']],
+ deal:[['名詞','取引・契約'],['動詞','扱う・対処する']],
+ support:[['名詞','支援・支持'],['動詞','支援する・支持する','裏付ける']],
+ current:[['形容詞','現在の'],['名詞','流れ・電流']],
+ following:[['形容詞','次の・以下の'],['前置詞','〜の後に']],
+ claim:[['名詞','主張','請求・請求権'],['動詞','主張する','請求する']],
+ effect:[['名詞','効果・影響','結果']],
+ affect:[['動詞','影響を与える']],
+ figure:[['名詞','数字','人物・図'],['動詞','考える・判断する']],
+ sign:[['名詞','標識・兆候','記号'],['動詞','署名する','合図する']],
+ return:[['動詞','戻る・返す'],['名詞','帰還','収益・リターン']],
+ order:[['名詞','注文','順序・命令'],['動詞','注文する','命じる']],
+ review:[['名詞','見直し・評価'],['動詞','確認する・見直す','復習する']],
+ firm:[['名詞','会社・事務所'],['形容詞','堅い・確固とした']],
+ file:[['名詞','ファイル・書類'],['動詞','提出する','整理して保管する']],
+ statement:[['名詞','声明・記述','明細書']],
+ draft:[['名詞','下書き・草案'],['動詞','起草する']],
+ estimate:[['名詞','見積り・概算'],['動詞','見積もる・推定する']],
+ 'subject to':[['熟語','〜を条件とする','〜の対象となる']],
+ 'follow up on':[['句動詞','〜の進捗を確認する','〜に追加対応する']]
+};
+const elManualOther={
+ issue:[['名詞','発行・発行物','子孫（法律など）'],['動詞','出る・生じる（issue from）']],
+ account:[['名詞','説明・報告','記述']],
+ run:[['名詞','連続・期間'],['動詞','続く・流れる']],
+ set:[['形容詞','固定された']],
+ get:[['動詞','理解する']],
+ take:[['名詞','見解・取り分']],
+ make:[['動詞','稼ぐ']],
+ lead:[['名詞','鉛（発音は /led/）']],
+ charge:[['名詞','告発・電荷'],['動詞','告発する']],
+ interest:[['名詞','利害・持分']],
+ apply:[['動詞','塗る']],
+ address:[['名詞','演説'],['動詞','宛名を書く']],
+ report:[['動詞','出頭する']],
+ subject:[['動詞','〜にさらす']],
+ provide:[['動詞','規定する']],
+ contract:[['動詞','病気にかかる']],
+ particular:[['形容詞','好みにうるさい'],['名詞','詳細事項（通常は複数形）']],
+ deal:[['名詞','量（a great deal of）']],
+ following:[['名詞','支持者・ファン層']],
+ effect:[['動詞','実現する・引き起こす']],
+ affect:[['動詞','装う'],['名詞','情動（心理学）']],
+ figure:[['動詞','登場する']],
+ return:[['名詞','申告書']],
+ review:[['名詞','書評']],
+ firm:[['動詞','固める（firm up）']],
+ draft:[['名詞','為替手形'],['動詞','選抜する']]
+};
+const elCoreUsage={
+ issue:[['issue a statement','声明を発表する'],['address an issue','問題に対処する']],
+ account:[['bank account','銀行口座'],['account for','説明する・割合を占める']],
+ run:[['run a business','事業を経営する'],['run out of','〜を使い果たす']],
+ set:[['set a deadline','締切を設定する'],['a set of','一組の〜']],
+ get:[['get ready','準備する'],['get to work','仕事に取りかかる']],
+ take:[['take time','時間がかかる'],['take responsibility for','〜の責任を負う']],
+ make:[['make a decision','決定する'],['make sure','確かめる']],
+ work:[['work on','〜に取り組む'],['work well','うまく機能する']],
+ present:[['at present','現在'],['present the results','結果を発表する']],
+ lead:[['lead to','〜につながる'],['lead a team','チームを率いる']],
+ charge:[['charge a fee','料金を請求する'],['in charge of','〜を担当して']],
+ interest:[['be interested in','〜に興味がある'],['interest rate','金利']],
+ apply:[['apply for a job','仕事に応募する'],['apply to','〜に当てはまる']],
+ address:[['address a problem','問題に対処する'],['email address','メールアドレス']],
+ record:[['keep a record','記録を残す'],['record a transaction','取引を記録する']],
+ report:[['report to','〜の指揮下にある・〜に報告する'],['annual report','年次報告書']],
+ subject:[['subject to approval','承認を条件とする'],['subject of discussion','議論の主題']],
+ consider:[['consider doing','〜することを検討する'],['take into consideration','考慮に入れる']],
+ provide:[['provide A with B','AにBを提供する'],['provide services','サービスを提供する']],
+ available:[['available for use','利用可能な'],['be available to meet','会う時間がある']],
+ due:[['due date','期限'],['due to','〜が原因で']],
+ balance:[['account balance','口座残高'],['work-life balance','仕事と生活の両立']],
+ contract:[['sign a contract','契約を締結する'],['contract terms','契約条件']],
+ practice:[['in practice','実際には'],['practice speaking','話す練習をする']],
+ particular:[['in particular','特に'],['a particular reason','特定の理由']],
+ matter:[['a matter of time','時間の問題'],['no matter what','何があっても']],
+ deal:[['deal with','〜に対処する'],['make a deal','取引を成立させる']],
+ support:[['support a claim','主張を裏付ける'],['customer support','顧客サポート']],
+ current:[['current situation','現在の状況'],['current assets','流動資産']],
+ following:[['the following day','翌日'],['following the meeting','会議の後に']],
+ claim:[['make a claim','主張する・請求する'],['insurance claim','保険金請求']],
+ effect:[['have an effect on','〜に影響を与える'],['take effect','効力を生じる']],
+ affect:[['affect sales','売上に影響を与える'],['be affected by','〜の影響を受ける']],
+ figure:[['sales figures','売上の数値'],['figure out','理解する・解決する']],
+ sign:[['sign an agreement','契約書に署名する'],['a sign of','〜の兆候']],
+ return:[['return a product','商品を返品する'],['in return','お返しに']],
+ order:[['place an order','注文する'],['in order to','〜するために']],
+ review:[['review a document','書類を確認する'],['performance review','人事評価']],
+ firm:[['accounting firm','会計事務所'],['firm decision','確固とした決定']],
+ file:[['file a tax return','税務申告書を提出する'],['open a file','ファイルを開く']],
+ statement:[['financial statements','財務諸表'],['make a statement','声明を出す']],
+ draft:[['draft a proposal','提案書の草案を作る'],['first draft','初稿']],
+ estimate:[['estimate the cost','費用を見積もる'],['rough estimate','概算']]
+};
+function elPosName(p){const k=String(p||'').trim();const m={noun:'名詞',verb:'動詞',adjective:'形容詞',adverb:'副詞',preposition:'前置詞',pronoun:'代名詞',conjunction:'接続詞',article:'冠詞',interjection:'間投詞',determiner:'限定詞',phrase:'フレーズ','phrasal verb':'句動詞','名':'名詞','動':'動詞','形':'形容詞','副':'副詞','自':'自動詞','他':'他動詞','前':'前置詞','代':'代名詞','接':'接続詞','冠':'冠詞','間':'間投詞'};return m[k.toLowerCase()]||k||'品詞未整理'}
+function elUnique(a){return Array.from(new Set(a.map(v=>String(v||'').trim()).filter(Boolean)))}
+function elGroup(a){const m=new Map();for(const v of a){const p=elPosName(v[0]);m.set(p,elUnique([...(m.get(p)||[]),...v.slice(1)]))}return [...m].filter(v=>v[1].length).map(([p,values])=>[p,...values])}
+function elNormalizeSenses(v){if(!Array.isArray(v))return [];return elGroup(v.filter(s=>s&&typeof s.pos==='string'&&s.pos.trim()&&Array.isArray(s.meanings)).map(s=>[qText(s.pos,50),...qArray(s.meanings)]))}
+function elRegistered(x){return String(x.ja||'').trim()}
+function elFallback(x){
+ const q=qEntry(x),pos=elUnique((q?.pos||[]).map(elPosName));
+ if(q?.general?.length)return {rows:[[pos.length===1?pos[0]:'品詞未整理',...q.general.slice(0,3)]],other:q.general.length>3?[['その他',...q.general.slice(3)]]:[],usage:[],source:pos.length>1?'旧AI補完：品詞と語義の対応・頻度は未確認':'旧AI補完：主要候補・頻度未確認'};
+ const raw=elRegistered(x)||String(meanings(x)[0]||'');const p=elUnique(parts(x).map(elPosName));
+ // Use explicit POS markers only. Do not guess meaning-to-POS links.
+ const tag=/\{(名|動|形|副|自|他|前|代|接|冠|間)\}/g;let matches=[...raw.matchAll(tag)];
+ const rows=matches.map((m,i)=>[elPosName(m[1]),raw.slice(m.index+m[0].length,matches[i+1]?.index??raw.length).trim().replace(/^[\s、,;；/]+|[\s、,;；/]+$/g,'')]).filter(v=>v[1]);
+ if(rows.length)return {rows:elGroup(rows).map(v=>[v[0],...v.slice(1,3)]),other:[],usage:[],source:'登録時の品詞付き語義・頻度未確認'};
+ const split=raw.split(/\s+\/\s+|[；;]/).map(v=>v.trim()).filter(Boolean);const first=split.slice(0,2);return {rows:[[p.length===1?p[0]:'品詞未整理',...(first.length?first:['意味未登録'])]],other:split.length>2?[['その他（品詞未整理）',...split.slice(2)]]:[],usage:[],source:'登録時の訳から表示・頻度未確認'}
+}
+function elMeaningModel(x){
+ const q=qEntry(x),k=dkey(x.term),manual=elCoreManual[k],c=curated[k],structured=elNormalizeSenses(q?.coreSenses),other=elNormalizeSenses(q?.otherSenses);
+ let result;
+ if(manual){result={rows:manual,other:elGroup([...(elManualOther[k]||[]),...other]),usage:elCoreUsage[k]||[],source:'主要用法を学習用に選定（頻度の実測順位ではありません）'}}
+ else if(structured.length){result={rows:structured.map(v=>[v[0],...v.slice(1,4)]),other:elGroup([...other,...structured.filter(v=>v.length>4).map(v=>[v[0],...v.slice(4)])]),usage:(q.usage||[]).filter(v=>v&&v.expression&&v.meaning).map(v=>[v.expression,v.meaning]),source:'AI補完の主要用法・未校正'}}
+ else if(c?.length>1){result={rows:elGroup(c.slice(0,-1).map(v=>[v[0],...String(v[1]).split(/[；;]/).slice(0,2)])),other:[],usage:[],source:'学習用の主要語義（頻度未計測）'}}
+ else result=elFallback(x);
+ if(typeof x.userMeaning==='string'&&x.userMeaning.trim())return {...result,rows:[['自分の訳',x.userMeaning.trim()]],other:elGroup([...result.rows,...result.other]),source:'自分の訳を優先・標準の主要語義は詳細へ'};
+ return result;
+}
+function elRowsHTML(rows){return '<div class="el-sense-list">'+rows.map(v=>'<div class="el-sense-row"><span class="el-pos">'+el(v[0])+'</span><div class="el-core-text">'+v.slice(1).map(s=>'<span>'+el(s)+'</span>').join('')+'</div></div>').join('')+'</div>'}
+function elCoreHTML(x,compact=false){const m=elMeaningModel(x);let rows=m.rows;if(compact)rows=rows.slice(0,3).map(v=>[v[0],...v.slice(1,3).map(s=>s.length>85?s.slice(0,85)+'…':s)]);return '<div class="'+(compact?'el-compact':'el-primary-senses')+'">'+elRowsHTML(rows)+(compact?(m.rows.length>rows.length?'<p class="el-core-source">ほかの品詞は詳細へ</p>':''):'<p class="el-core-source">'+el(m.source)+'</p>')+'</div>'}
+function elUsageHTML(x){const m=elMeaningModel(x);return m.usage.length?'<div class="el-usage"><div class="el-label">よく使う表現・組み合わせ</div>'+m.usage.slice(0,3).map(v=>'<div><b>'+el(v[0])+'</b><small>'+el(v[1])+'</small> <button class="btn small secondary" data-say="'+el(v[0])+'">▶</button></div>').join('')+'</div>':''}
+const elPrevPrimary=primary;
+primary=function(x){return elMeaningModel(x).rows.flatMap(v=>v.slice(1)).join(' / ')||elPrevPrimary(x)};
+const elPrevDetails=dictDetails;
+dictDetails=function(x){const m=elMeaningModel(x);return '<div class="dict-detail el-meaning-detail"><h3>最優先：主要な意味</h3>'+elCoreHTML(x)+elUsageHTML(x)+(m.other.length?'<details class="el-reference"><summary>補足の意味・用法</summary><div class="el-other">'+elRowsHTML(m.other)+'</div></details>':'')+'<details class="el-reference"><summary>その他の意味・辞書の全語義・専門用法</summary>'+elPrevDetails(x)+'<p class="el-core-source">登録時の訳：'+el(elRegistered(x))+'</p></details></div>'};
+const elPrevQValidate=qValidate;
+qValidate=function(raw,words){const rows=elPrevQValidate(raw,words);const parsed=JSON.parse(raw.replace(/^\s*\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60\s*$/,''));for(const e of parsed.entries){const prev=qualityData[e.id];if(Array.isArray(e.coreSenses)&&e.coreSenses.length){const r=elNormalizeSenses(e.coreSenses);if(!r.length)throw Error('主要語義の品詞・意味が不足: '+e.term);rows[e.id].coreSenses=r.map(v=>({pos:v[0],meanings:v.slice(1)}));rows[e.id].otherSenses=elNormalizeSenses(e.otherSenses).map(v=>({pos:v[0],meanings:v.slice(1)}));rows[e.id].usage=Array.isArray(e.usage)?e.usage.filter(v=>v&&typeof v.expression==='string'&&typeof v.meaning==='string').map(v=>({expression:qText(v.expression,200),meaning:qText(v.meaning,250)})).filter(v=>v.expression&&v.meaning).slice(0,6):[]}else if(prev?.coreSenses){for(const k of ['coreSenses','otherSenses','usage'])if(prev[k])rows[e.id][k]=prev[k]}}return rows};
+const elPrevPrompt=qPrompt;
+qPrompt=function(items){return elPrevPrompt(items).replace('参考の登録時訳は','追加キー coreSenses:[{pos:品詞,meanings:[主要な意味]}], otherSenses:[{pos:品詞,meanings:[補足語義]}], usage:[{expression:英語表現,meaning:日本語訳}] を必ず出力。coreSensesは一般英語・TOEICで実用性の高い語義を品詞ごとに原則1〜3件、優先順にする。使用頻度の数値や出典を捏造しない。まれな語義・専門語義はotherSensesへ。品詞との対応が不確かな場合は無理に割り当てない。usageは自然な頻出表現候補を最大3件。従来のキーは維持。参考の登録時訳は')};
+const elPrevQList=qList;
+qList=function(){return qualityMode==='core'?qWords().filter(x=>!elCoreManual[dkey(x.term)]&&!elNormalizeSenses(qEntry(x)?.coreSenses).length):elPrevQList()};
 
 render();warmDictionary();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(function(){});
 </script></body></html>
