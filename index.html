@@ -405,8 +405,20 @@ function highlightStudyTerm(sample,term){
  if(!term)return esc(sample);
  const needle=term.toLowerCase(),hay=sample.toLowerCase();
  if(hay.length!==sample.length||needle.length!==term.length)return esc(sample);
- let out='',last=0,from=0;
- while(from<hay.length){const i=hay.indexOf(needle,from);if(i<0)break;const end=i+needle.length;from=end;if(/[a-z0-9]/i.test(sample[i-1]||'')||/[a-z0-9]/i.test(sample[end]||''))continue;out+=esc(sample.slice(last,i))+'<mark>'+esc(sample.slice(i,end))+'</mark>';last=end}
+ let forms=[needle];
+ if(/^[a-z]+$/.test(needle)){
+  if(/[^aeiou]y$/.test(needle))forms.push(needle.slice(0,-1)+'ies',needle.slice(0,-1)+'ied',needle+'ing');
+  else if(/e$/.test(needle))forms.push(needle+'s',needle+'d',needle.slice(0,-1)+'ing');
+  else forms.push(needle+'s',needle+'es',needle+'ed',needle+'ing');
+ }
+ forms=[...new Set(forms)].sort((a,b)=>b.length-a.length);
+ let out='',last=0;
+ for(let i=0;i<hay.length;i++){
+  if(/[a-z0-9]/i.test(sample[i-1]||''))continue;
+  const match=forms.find(v=>hay.startsWith(v,i)&&!/[a-z0-9]/i.test(sample[i+v.length]||''));
+  if(!match)continue;
+  out+=esc(sample.slice(last,i))+'<mark>'+esc(sample.slice(i,i+match.length))+'</mark>';last=i+match.length;i=last-1;
+ }
  return out+esc(sample.slice(last));
 }
 function libraryRows(){
