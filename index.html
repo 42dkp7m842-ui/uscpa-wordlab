@@ -153,6 +153,7 @@
 .compact-zone+.learned-home{max-width:680px;margin:14px auto}
 @media(min-width:691px){.compact-zone .flipcard .front,.compact-zone .flipcard .back{min-height:230px}}
 @media(max-width:470px){.compact-study{padding:11px}.compact-zone .flipcard .front,.compact-zone .flipcard .back{min-height:175px}.compact-zone .face .answer{font-size:clamp(20px,5.3vw,27px)}}
+.fsrs-pending{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;margin:8px 0;background:#edf3fa;color:#344e72;border-radius:10px;font-size:12px}.fsrs-pending[hidden]{display:none}.fsrs-risk{background:#f3f6fa;border-radius:9px;padding:8px;font-size:12px;line-height:1.7;color:#405a77}
 </style>
 </head>
 <body>
@@ -213,6 +214,94 @@ let session={items:[],index:0,done:0};
 let aiDraft='',aiCandidates=[];
 let studySettingsOpen=false;
 function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(db));hasStorage=true}catch(e){hasStorage=false}}
+
+/* FSRS-6 memory equations (open-spaced-repetition/awesome-fsrs Wiki, The Algorithm).
+   Standard parameters, three ratings, local 1/10 minute learning steps. No parameter optimizer. */
+const FW=[0.212,1.2931,2.3065,8.2956,6.4133,0.8334,3.0194,0.001,1.8722,0.1666,0.796,1.4835,0.0614,0.2629,1.6483,0.6014,1.8729,0.5425,0.0912,0.0658,0.1542];
+const DAY=86400000,MIN=60000,FF=Math.pow(.9,-1/FW[20])-1;
+const RETENTION_KEY='uscpa-wordlab-retention-v1';
+let retention=.9;
+try{const v=Number(localStorage.getItem(RETENTION_KEY));if([.85,.9,.95].includes(v))retention=v}catch(e){}
+const bound=(v,l,h)=>Math.min(h,Math.max(l,v));
+const initialD=g=>bound(FW[4]-Math.exp(FW[5]*(g-1))+1,1,10);
+const recall=(s,t)=>Math.pow(1+FF*Math.max(0,t)/Math.max(.001,s),-FW[20]);
+function memoryState(p){
+ if(p?.fsrs?.version===6&&Number.isFinite(p.fsrs.s)&&p.fsrs.s>0&&Number.isFinite(p.fsrs.d)&&Number.isFinite(p.fsrs.reviewedAt))return p.fsrs;
+ if(!p?.last||!Number.isFinite(p.updated)||p.updated<=0)return null;
+ const g=({again:1,hard:2,good:3})[p.last]||3;
+ return {version:6,s:bound(Number(p.interval)>0?Number(p.interval):FW[g-1],.001,36500),d:initialD(g),reviewedAt:p.updated,phase:p.last==='again'?'one':'review',estimated:true};
+}
+function fsrsNext(p,r,now=Date.now(),target=retention){
+ const g=({again:1,hard:2,good:3})[r];if(!g)throw Error('Invalid rating');
+ const a=memoryState(p),w=FW;let s,d;
+ if(!a){s=w[g-1];d=initialD(g)}
+ else{
+  const elapsed=Math.max(0,Math.floor((now-a.reviewedAt)/DAY)),R=recall(a.s,elapsed);
+  if(elapsed===0){let inc=Math.exp(w[17]*(g-3+w[18]))*Math.pow(a.s,-w[19]);if(g>=2)inc=Math.max(1,inc);s=a.s*inc}
+  else if(g===1)s=Math.min(a.s,w[11]*Math.pow(a.d,-w[12])*(Math.pow(a.s+1,w[13])-1)*Math.exp(w[14]*(1-R)));
+  else s=a.s*(1+Math.exp(w[8])*(11-a.d)*Math.pow(a.s,-w[9])*Math.expm1(w[10]*(1-R))*(g===2?w[15]:1));
+  d=bound(w[7]*initialD(4)+(1-w[7])*(a.d-w[6]*(g-3)*(10-a.d)/9),1,10);
+ }
+ s=bound(s,.001,36500);
+ let phase='review',delay;
+ if(g===1){phase='one';delay=MIN}
+ else if(!a||a.phase==='one'){phase=g===2?'one':'ten';delay=(g===2?5:10)*MIN}
+ else if(a.phase==='ten'&&g===2){phase='ten';delay=10*MIN}
+ else delay=bound(Math.round(s/FF*(Math.pow(target,-1/w[20])-1)),1,36500)*DAY;
+ return {due:now+delay,interval:delay/DAY,fsrs:{version:6,s,d,reviewedAt:now,phase,estimated:!!a?.estimated},delay};
+}
+function shortReview(p){return !!p&&['one','ten'].includes(memoryState(p)?.phase)}
+function intervalLabel(ms){return ms<DAY?Math.max(1,Math.ceil(ms/MIN))+'分後':Math.round(ms/DAY)===1?'翌日':Math.round(ms/DAY)+'日後'}
+function ratingInterval(w,r){return intervalLabel(fsrsNext(db.progress[w.id],r).delay)}
+function riskText(p){
+ const a=memoryState(p);if(!a)return '記憶モデル未計算';
+ const R=recall(a.s,Math.max(0,(Date.now()-a.reviewedAt)/DAY));
+ return (a.estimated?'旧履歴からの推定 · ':'推定 · ')+'想起率 '+Math.round(R*100)+'% ／ 難易度 '+a.d.toFixed(1)+'/10 ／ 安定性 '+a.s.toFixed(1)+'日';
+}
+function retentionSelect(){return '<label class="field-label" for="fsrs-retention">目標記憶保持率<select id="fsrs-retention" class="field">'+[.85,.9,.95].map(v=>'<option value="'+v+'" '+(v===retention?'selected':'')+'>'+Math.round(v*100)+'%</option>').join('')+'</select></label>'}
+function scopeAllows(w){
+ if(activeSubject!=='ALL'&&!getSubjects(w).includes(activeSubject))return false;
+ if(mode==='cloze')return !!cloze(w);
+ if(mode==='source')return wordDisplay(w).sources.includes(sourcePage);
+ if(mode==='account')return w.section==='勘定科目';
+ if(mode==='process')return w.section==='会計処理';
+ if(mode==='basic')return w.section==='基本用語';
+ return true;
+}
+function pendingShort(){
+ const ids=new Set(session.items);
+ return visibleWords().filter(w=>scopeAllows(w)&&shortReview(db.progress[w.id])&&(['priority','due'].includes(mode)||ids.has(w.id))).sort((a,b)=>db.progress[a.id].due-db.progress[b.id].due);
+}
+function shortStatus(){
+ const list=pendingShort();if(!list.length)return '';
+ const now=Date.now(),due=list.filter(w=>db.progress[w.id].due<=now).length;
+ const wait=Math.max(0,Math.ceil((db.progress[list[0].id].due-now)/1000));
+ return '<b>短期復習 '+list.length+'語</b><span>'+(due?due+'語が復習可能':'次まで '+Math.floor(wait/60)+'分'+String(wait%60).padStart(2,'0')+'秒')+'</span>';
+}
+function appendReadyReviews(now=Date.now()){
+ if(!session||!Array.isArray(session.items)||session.flipped)return false;
+ session.autoSeen||={};
+ const rest=new Set(session.items.slice(session.index)),candidates=pendingShort().filter(w=>db.progress[w.id].due<=now);
+ if(['priority','due'].includes(mode)){const ids=new Set(candidates.map(w=>w.id));for(const w of visibleWords())if(isDue(w)&&!ids.has(w.id))candidates.push(w)}
+ const ready=candidates.filter(w=>!rest.has(w.id)&&session.autoSeen[w.id]!==db.progress[w.id].due);
+ if(!ready.length)return false;
+ const at=Math.min(session.items.length,session.index+(rest.size?1:0));
+ session.items.splice(at,0,...ready.map(w=>w.id));
+ for(const w of ready)session.autoSeen[w.id]=db.progress[w.id].due;
+ saveStudySession();return true;
+}
+function reviewTick(){
+ if(tab!=='study'||document.visibilityState==='hidden')return;
+ if(appendReadyReviews())render();
+ else {const p=$('fsrs-pending');if(p){const h=shortStatus();p.innerHTML=h;p.hidden=!h}}
+}
+function fsrsSummary(){
+ const words=visibleWords(),now=Date.now(),day=new Date(now).setHours(0,0,0,0),today=words.flatMap(w=>(Array.isArray(db.progress[w.id]?.fsrsLog)?db.progress[w.id].fsrsLog:[]).filter(x=>x.at>=day));
+ const due=words.filter(isDue).length,short=words.filter(w=>shortReview(db.progress[w.id])).length;
+ const risk=words.filter(w=>{const a=memoryState(db.progress[w.id]);return a&&recall(a.s,Math.max(0,(now-a.reviewedAt)/DAY))<retention}).length;
+ return '<section class="panel"><div class="eyebrow">FSRS · REVIEW</div><h2>記憶定着・復習状況</h2><div class="study-counts"><span>本日の判定 <b>'+today.length+'</b></span><span>復習期限 <b>'+due+'</b></span><span>短期復習 <b>'+short+'</b></span></div><p class="subtitle">本日の想起成功 '+today.filter(x=>x.rating!=='again').length+'回 / '+today.length+'回（新方式導入後の記録）。目標を下回る推定想起率 '+risk+'語。モデルによる推定であり、実測値ではありません。</p>'+retentionSelect()+'<p class="subtitle">変更は次回の判定から適用。既存の復習期限は維持します。FSRS-6標準係数を使用し、個人別係数の最適化は未搭載です。</p></section>';
+}
+
 function status(w){const p=db.progress[w.id];return !p?'new':(p.last==='again'?'missed':p.last==='hard'?'hard':'known')}
 function isDue(w){const p=db.progress[w.id];return !!p && (p.due||0)<=Date.now()}
 
@@ -280,13 +369,14 @@ function topFive(words){
  return words.filter(difficult).sort((a,b)=>recent(b)-recent(a)||(db.progress[b.id].updated||0)-(db.progress[a.id].updated||0)).slice(0,5);
 }
 function reconcileStudySession(){
- if(!session||!Array.isArray(session.items)||!session.items.length)return;
+ if(!session||!Array.isArray(session.items))return;
+ if(!session.items.length){appendReadyReviews();return}
  const lookup=new Map(db.words.map(w=>[w.id,w]));
  let removedBefore=0;
  const oldIndex=session.index;
  const filtered=session.items.filter((id,i)=>{
   const w=lookup.get(id);
-  const keep=!!w&&(mode!=='weak'||isWeakUnmastered(w))&&(mode!=='top5'||difficult(w))&&(mode!=='cloze'||cloze(w))&&(mode!=='source'||wordDisplay(w).sources.includes(sourcePage))&&(activeSubject==='ALL'||getSubjects(w).includes(activeSubject));
+  const p=db.progress[id],past=i<oldIndex,active=i===oldIndex&&session.flipped;const keep=!!w&&scopeAllows(w)&&(past||active||((mode!=='weak'||isWeakUnmastered(w)||shortReview(p))&&(mode!=='top5'||difficult(w)||shortReview(p))&&(!['priority','due','new'].includes(mode)||!p||isDue(w))&&(mode!=='new'||!p||shortReview(p))));
   if(!keep&&i<oldIndex)removedBefore++;
   return keep;
  });
@@ -295,6 +385,7 @@ function reconcileStudySession(){
   session.index=Math.max(0,Math.min(filtered.length,oldIndex-removedBefore));
   saveStudySession();
  }
+ appendReadyReviews();
 }
 
 function summary(){
@@ -310,7 +401,7 @@ function statHtml(){
 }
 function makeQueue(){
  let arr=[...visibleWords()];const prog=w=>db.progress[w.id];
- if(mode==='new')arr=arr.filter(w=>!prog(w));
+ if(mode==='new')arr=arr.filter(w=>!prog(w)||shortReview(prog(w))&&isDue(w));
  else if(mode==='due')arr=arr.filter(isDue);
  else if(mode==='weak')arr=arr.filter(isWeakUnmastered);
  else if(mode==='top5')arr=topFive(arr);
@@ -319,10 +410,10 @@ function makeQueue(){
  else if(mode==='account')arr=arr.filter(w=>w.section==='勘定科目');
  else if(mode==='process')arr=arr.filter(w=>w.section==='会計処理');
  else if(mode==='basic')arr=arr.filter(w=>w.section==='基本用語');
- if(mode==='priority')arr.sort((a,b)=>{
+ if(mode==='priority'){arr=arr.filter(w=>!prog(w)||isDue(w));arr.sort((a,b)=>{
   const score=w=>(w.flagged?-35:0)+(status(w)==='missed'?-40:0)+(status(w)==='hard'?-25:0)+(isDue(w)?-15:0)+(!prog(w)?-10:0);
-  return score(a)-score(b)
- });
+  return (isDue(a)?0:1)-(isDue(b)?0:1)||score(a)-score(b)
+ });}
  return arr.map(w=>w.id)
 }
 
@@ -339,7 +430,7 @@ try{
 }catch(e){}
 function studyContextKey(subject=activeSubject,studyMode=mode){return subject+'|'+studyMode+(studyMode==='source'?'|'+sourcePage:'')}
 function studySnapshot(){
- return {items:session.items.slice(),index:session.index,done:session.done,flipped:!!session.flipped,mode,sourcePage,direction,subject:activeSubject};
+ return {items:session.items.slice(),index:session.index,done:session.done,flipped:!!session.flipped,autoSeen:session.autoSeen||{},mode,sourcePage,direction,subject:activeSubject};
 }
 function saveStudySession(){
  if(!session||!Array.isArray(session.items))return;
@@ -353,10 +444,8 @@ function applySavedStudySession(state){
  const validIds=new Set(db.words.map(w=>w.id));
  const ids=state.items.filter(id=>typeof id==='string'&&validIds.has(id));
  const rawIndex=Math.max(0,Math.min(state.items.length,Number(state.index)||0));
- const anchor=state.items[rawIndex];
- const found=ids.indexOf(anchor);
- const index=rawIndex===state.items.length?ids.length:(found>=0?found:Math.min(rawIndex,ids.length));
- session={items:ids,index,done:Math.max(0,Number(state.done)||0),flipped:!!state.flipped&&index<ids.length};
+ const index=state.items.slice(0,rawIndex).filter(id=>typeof id==='string'&&validIds.has(id)).length;
+ session={items:ids,index,done:Math.max(0,Number(state.done)||0),flipped:!!state.flipped&&index<ids.length,autoSeen:state.autoSeen&&typeof state.autoSeen==='object'&&!Array.isArray(state.autoSeen)?state.autoSeen:{}};
  return true;
 }
 function restoreStudySession(){
@@ -400,7 +489,7 @@ function resumeStudyPanel(){
 }
 function restart(){session={items:makeQueue(),index:0,done:0,flipped:false};saveStudySession()}
 function currentWord(){return db.words.find(w=>w.id===session.items[session.index])}
-function study(){let w=currentWord();const d=w?wordDisplay(w):null;const currentExample=w?(mode==='cloze'?cloze(w)?.sample:d.example):'';const exampleTranslation=currentExample===d?.example?d.translation:'';const count=session.items.length,idx=session.index;const percent=count?Math.floor(Math.min(idx,count)/count*100):0;const chip=[['priority','おまかせ'],['new','未学習'],['due','復習期限'],['weak','苦手だけ'],['top5','苦手5語'],['cloze','例文穴埋め'],...(mode==='source'?[[mode,sourcePage]]:[]),['basic','基本用語'],['account','勘定科目'],['process','簿記一巡'],['all','全単語']];return `<section class="panel compact-study"><div class="title-row"><h2>フラッシュカード</h2><span class="eyebrow">WORD LAB</span></div><div class="study-counts"><span>復習期限 <b>${visibleWords().filter(isDue).length}</b></span><span>未学習 <b>${visibleWords().filter(v=>!db.progress[v.id]).length}</b></span><span>苦手 <b>${visibleWords().filter(isWeakUnmastered).length}</b></span></div><div class="btnrow study-quick"><button class="btn primary" data-quick="due">期限の復習</button><button class="btn secondary" data-quick="top5">苦手5語</button><button class="btn secondary" data-quick="cloze">例文穴埋め</button></div><details id="study-settings" ${studySettingsOpen?'open':''}><summary>出題設定 <small>${esc(chip.find(([k])=>k===mode)?.[1]||mode)} ・ ${mode==='cloze'?'穴埋め':direction==='en-ja'?'英 → 日':'日 → 英'}</small></summary><div class="study-controls"><div class="fieldgroup"><label class="field-label" for="studyModeSelect">出題範囲</label><select id="studyModeSelect" class="field">${chip.map(([k,v])=>`<option value="${k}" ${mode===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="fieldgroup"><label class="field-label" for="directionSelect">出題方向</label><select id="directionSelect" class="field" ${mode==='cloze'?'disabled':''}><option value="en-ja" ${direction==='en-ja'?'selected':''}>英語 → 日本語</option><option value="ja-en" ${direction==='ja-en'?'selected':''}>日本語 → 英語</option></select></div></div><div class="study-settings-bottom">${audioSpeedSelector()}<button class="btn small secondary" id="restart" type="button">↻ 最初から</button></div></details></section><section class="cardzone compact-zone">${!w?`<div class="panel" style="margin-top:14px"><div class="empty"><div style="font-size:36px">✓</div><h3>${count||session.done?'このセットは完了！':'該当する単語がありません'}</h3><p>${count||session.done?'今回 '+session.done+'回判定しました。':'この範囲の対象語はありません。出題範囲を切り替えられます。'}</p><div style="margin-top:16px"><button type="button" class="btn primary" id="retry">新しいセットを始める</button>${idx>0?'<button type="button" class="btn secondary" id="prev">← 前のカード</button>':''}</div></div></div>`:`<div class="learnbar"><span class="study-position"><b>${idx+1}</b> / ${count} 枚</span><span>${getSubjects(w).join(' / ')}${w.section&&!getSubjects(w).includes(w.section)?' · '+esc(w.section):''}${w.flagged?'　★ 重点単語':''}</span></div><div class="meter"><div style="width:${percent}%"></div></div><button type="button" class="flipcard ${session.flipped?'flipped':''} ${mode==='cloze'||direction==='ja-en'?'hide-word-front':''}" id="flashcard" aria-label="カードを裏返す" aria-pressed="${!!session.flipped}"><span class="flipper"><span class="face front"><span class="overline">${getSubjects(w).join(' · ')} ・ ${mode==='cloze'?'例文穴埋め':direction==='en-ja'?'ENGLISH':'日本語'}</span><span class="term ${mode==='cloze'?'cloze-prompt':direction==='ja-en'?'smaller':''}">${esc(mode==='cloze'?cloze(w).prompt:direction==='en-ja'?w.term:d.meaning)}</span><span class="hint">意味を思い出してからタップ</span></span><span class="face back"><span class="overline">${esc(direction==='en-ja'||mode==='cloze'?w.term:d.meaning)}</span>${d.pos?`<span class="study-pos">${esc(d.pos)}</span>`:''}<span class="answer">${esc(mode==='cloze'?cloze(w).answer+' · '+d.meaning:direction==='en-ja'?d.meaning:w.term)}</span>${direction==='en-ja'&&d.general&&d.general!==d.meaning?`<span class="study-secondary">${esc(d.general)}</span>`:''}<span class="hint">タップで表に戻る</span></span></span></button>${audioControls(w,false)}<div class="card-actions"><div id="pre-grade" class="${session.flipped?'hide':''}"><button type="button" class="btn primary full" id="reveal">答えを見る</button></div><div id="grade" class="rating ${session.flipped?'':'hide'}"><button type="button" class="again" data-grade="again">× もう一度<small>10分後</small></button><button type="button" class="hard" data-grade="hard">△ あやふや<small>翌日</small></button><button type="button" class="good" data-grade="good">✓ 覚えた<small>間隔を延長</small></button></div></div><div class="learning-foot"><button class="mini" id="prev" type="button" ${idx===0?'disabled':''}>← 前へ</button><button class="mini star" id="toggle-star" type="button">${w.flagged?'★ 重点':'☆ 重点'}</button><button class="mini" id="skip" type="button">スキップ →</button></div><div class="study-context answer-only ${session.flipped?'':'hide'}">${currentExample?`<div class="study-example"><span class="vocab-label">例文・使い方</span><p lang="en">${highlightStudyTerm(currentExample,mode==='cloze'?cloze(w).answer:w.term)}</p>${exampleTranslation?`<details><summary>日本語訳を見る</summary><p>${esc(exampleTranslation)}</p></details>`:''}</div>`:''}${vocabDetailHtml(w,mode==='cloze',true)||detailsHtml(w,true)?`<details class="study-word-details"><summary>意味・補足・出典の詳細を見る</summary><div class="library-vocab-details">${vocabDetailHtml(w,mode==='cloze',true)}${detailsHtml(w,true)}</div></details>`:''}</div>`}</section>${learnedSummary()}`}
+function study(){let w=currentWord();const d=w?wordDisplay(w):null;const currentExample=w?(mode==='cloze'?cloze(w)?.sample:d.example):'';const exampleTranslation=currentExample===d?.example?d.translation:'';const count=session.items.length,idx=session.index;const percent=count?Math.floor(Math.min(idx,count)/count*100):0;const chip=[['priority','おまかせ'],['new','未学習'],['due','復習期限'],['weak','苦手だけ'],['top5','苦手5語'],['cloze','例文穴埋め'],...(mode==='source'?[[mode,sourcePage]]:[]),['basic','基本用語'],['account','勘定科目'],['process','簿記一巡'],['all','全単語']];return `<section class="panel compact-study"><div class="title-row"><h2>フラッシュカード</h2><span class="eyebrow">WORD LAB</span></div><div class="study-counts"><span>復習期限 <b>${visibleWords().filter(isDue).length}</b></span><span>未学習 <b>${visibleWords().filter(v=>!db.progress[v.id]).length}</b></span><span>苦手 <b>${visibleWords().filter(isWeakUnmastered).length}</b></span></div><div class="btnrow study-quick"><button class="btn primary" data-quick="due">期限の復習</button><button class="btn secondary" data-quick="top5">苦手5語</button><button class="btn secondary" data-quick="cloze">例文穴埋め</button></div><details id="study-settings" ${studySettingsOpen?'open':''}><summary>出題設定 <small>${esc(chip.find(([k])=>k===mode)?.[1]||mode)} ・ ${mode==='cloze'?'穴埋め':direction==='en-ja'?'英 → 日':'日 → 英'}</small></summary><div class="study-controls"><div class="fieldgroup"><label class="field-label" for="studyModeSelect">出題範囲</label><select id="studyModeSelect" class="field">${chip.map(([k,v])=>`<option value="${k}" ${mode===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="fieldgroup"><label class="field-label" for="directionSelect">出題方向</label><select id="directionSelect" class="field" ${mode==='cloze'?'disabled':''}><option value="en-ja" ${direction==='en-ja'?'selected':''}>英語 → 日本語</option><option value="ja-en" ${direction==='ja-en'?'selected':''}>日本語 → 英語</option></select></div></div><div class="study-settings-bottom">${audioSpeedSelector()}<button class="btn small secondary" id="restart" type="button">↻ 最初から</button></div></details></section><section class="cardzone compact-zone"><div id="fsrs-pending" class="fsrs-pending" ${shortStatus()?'':'hidden'}>${shortStatus()}</div>${!w?`<div class="panel" style="margin-top:14px"><div class="empty"><div style="font-size:36px">✓</div><h3>${pendingShort().some(v=>db.progress[v.id].due>Date.now())?'短期復習を待機中':count||session.done?'このセットは完了！':'該当する単語がありません'}</h3><p>${count||session.done?'今回 '+session.done+'回判定しました。':'この範囲の対象語はありません。出題範囲を切り替えられます。'}</p><div style="margin-top:16px"><button type="button" class="btn primary" id="retry">新しいセットを始める</button>${idx>0?'<button type="button" class="btn secondary" id="prev">← 前のカード</button>':''}</div></div></div>`:`<div class="learnbar"><span class="study-position"><b>${idx+1}</b> / ${count} 枚</span><span>${getSubjects(w).join(' / ')}${w.section&&!getSubjects(w).includes(w.section)?' · '+esc(w.section):''}${w.flagged?'　★ 重点単語':''}</span></div><div class="meter"><div style="width:${percent}%"></div></div><button type="button" class="flipcard ${session.flipped?'flipped':''} ${mode==='cloze'||direction==='ja-en'?'hide-word-front':''}" id="flashcard" aria-label="カードを裏返す" aria-pressed="${!!session.flipped}"><span class="flipper"><span class="face front"><span class="overline">${getSubjects(w).join(' · ')} ・ ${mode==='cloze'?'例文穴埋め':direction==='en-ja'?'ENGLISH':'日本語'}</span><span class="term ${mode==='cloze'?'cloze-prompt':direction==='ja-en'?'smaller':''}">${esc(mode==='cloze'?cloze(w).prompt:direction==='en-ja'?w.term:d.meaning)}</span><span class="hint">意味を思い出してからタップ</span></span><span class="face back"><span class="overline">${esc(direction==='en-ja'||mode==='cloze'?w.term:d.meaning)}</span>${d.pos?`<span class="study-pos">${esc(d.pos)}</span>`:''}<span class="answer">${esc(mode==='cloze'?cloze(w).answer+' · '+d.meaning:direction==='en-ja'?d.meaning:w.term)}</span>${direction==='en-ja'&&d.general&&d.general!==d.meaning?`<span class="study-secondary">${esc(d.general)}</span>`:''}<span class="hint">タップで表に戻る</span></span></span></button>${audioControls(w,false)}<div class="card-actions"><div id="pre-grade" class="${session.flipped?'hide':''}"><button type="button" class="btn primary full" id="reveal">答えを見る</button></div><div id="grade" class="rating ${session.flipped?'':'hide'}"><button type="button" class="again" data-grade="again">× もう一度<small>${ratingInterval(w,'again')}</small></button><button type="button" class="hard" data-grade="hard">△ あやふや<small>${ratingInterval(w,'hard')}</small></button><button type="button" class="good" data-grade="good">✓ 覚えた<small>${ratingInterval(w,'good')}</small></button></div></div><div class="learning-foot"><button class="mini" id="prev" type="button" ${idx===0?'disabled':''}>← 前へ</button><button class="mini star" id="toggle-star" type="button">${w.flagged?'★ 重点':'☆ 重点'}</button><button class="mini" id="skip" type="button">スキップ →</button></div><div class="study-context answer-only ${session.flipped?'':'hide'}">${currentExample?`<div class="study-example"><span class="vocab-label">例文・使い方</span><p lang="en">${highlightStudyTerm(currentExample,mode==='cloze'?cloze(w).answer:w.term)}</p>${exampleTranslation?`<details><summary>日本語訳を見る</summary><p>${esc(exampleTranslation)}</p></details>`:''}</div>`:''}${vocabDetailHtml(w,mode==='cloze',true)||detailsHtml(w,true)?`<details class="study-word-details"><summary>意味・補足・出典の詳細を見る</summary><div class="library-vocab-details">${vocabDetailHtml(w,mode==='cloze',true)}${detailsHtml(w,true)}</div></details>`:''}</div>`}</section>${learnedSummary()}`}
 function highlightStudyTerm(sample,term){
  if(!term)return esc(sample);
  const needle=term.toLowerCase(),hay=sample.toLowerCase();
@@ -436,7 +525,7 @@ function libraryRows(){
  const count=list.length;
  const html=list.slice(0,visibleLimit).map(w=>{
   const p=db.progress[w.id];const d=wordDisplay(w);
-  return `<details class="word-row"><summary><span><span class="word-en">${esc(w.term)}</span><span class="word-ja" style="display:block">${esc(d.meaning)}</span></span><span class="wordrow-right"><span class="subject-label">${getSubjects(w).join(' / ')}</span><span class="tag ${w.flagged?'weak':''}">${w.flagged?'★ 重点':esc(w.category||'単語')}</span><span style="color:#91a1b6;font-size:18px">⌄</span></span></summary><div class="detail">${audioControls(w)}<div class="library-vocab-details">${vocabDetailHtml(w)}</div>${detailsHtml(w)}${p?.againCount||p?.hardCount?`<div>もう一度 ${p.againCount||0}回 ／ あやふや ${p.hardCount||0}回</div>`:''}<div style="color:#7d8aa0;font-size:12px;margin:9px 0">${esc(w.section)} ／ ${p?'最終判定：'+({again:'もう一度',hard:'あやふや',good:'覚えた'}[p.last]||'学習済み'):'未学習'}</div><div class="btnrow"><button type="button" class="btn small secondary" data-star="${esc(w.id)}">${w.flagged?'★ 重点解除':'☆ 重点に追加'}</button><button type="button" class="btn small outline" data-edit="${esc(w.id)}">編集</button>${w.id.startsWith('custom-')?`<button type="button" class="btn small danger" data-delete="${esc(w.id)}">削除</button>`:''}</div></div></details>`
+  return `<details class="word-row"><summary><span><span class="word-en">${esc(w.term)}</span><span class="word-ja" style="display:block">${esc(d.meaning)}</span></span><span class="wordrow-right"><span class="subject-label">${getSubjects(w).join(' / ')}</span><span class="tag ${w.flagged?'weak':''}">${w.flagged?'★ 重点':esc(w.category||'単語')}</span><span style="color:#91a1b6;font-size:18px">⌄</span></span></summary><div class="detail">${audioControls(w)}${p?`<div class="fsrs-risk">${esc(riskText(p))}<br>次回：${Number.isFinite(p.due)?esc(new Date(p.due).toLocaleString('ja-JP')):'未設定'}</div>`:''}<div class="library-vocab-details">${vocabDetailHtml(w)}</div>${detailsHtml(w)}${p?.againCount||p?.hardCount?`<div>もう一度 ${p.againCount||0}回 ／ あやふや ${p.hardCount||0}回</div>`:''}<div style="color:#7d8aa0;font-size:12px;margin:9px 0">${esc(w.section)} ／ ${p?'最終判定：'+({again:'もう一度',hard:'あやふや',good:'覚えた'}[p.last]||'学習済み'):'未学習'}</div><div class="btnrow"><button type="button" class="btn small secondary" data-star="${esc(w.id)}">${w.flagged?'★ 重点解除':'☆ 重点に追加'}</button><button type="button" class="btn small outline" data-edit="${esc(w.id)}">編集</button>${w.id.startsWith('custom-')?`<button type="button" class="btn small danger" data-delete="${esc(w.id)}">削除</button>`:''}</div></div></details>`
  }).join('');
  return `<div class="countline">${count}語が該当（${activeSubject==='ALL'?'全科目':activeSubject}）</div><div class="word-list">${html||'<div class="empty">この科目の登録語がありません。「AI取込・追加」から教材の単語を追加できます。</div>'}</div>${visibleLimit<count?'<div style="margin-top:14px;text-align:center"><button type="button" class="btn secondary" id="more">さらに表示（残り'+(count-visibleLimit)+'語）</button></div>':''}`
 }
@@ -655,7 +744,7 @@ function progressPage(){
   return `<div class="subject-progress"><b>${k}</b><span>${items.length}語</span><div class="track"><div class="fill" style="width:${items.length?Math.round(100*learned/items.length):0}%"></div></div><small>${learned}学習済 / ${due}要復習</small></div>`
  }).join('');
  const groups=[...new Set(visibleWords().map(w=>w.section||'追加した単語'))].map(name=>[name,visibleWords().filter(w=>(w.section||'追加した単語')===name)]).filter(x=>x[1].length);
- return `${statHtml()}<section class="panel"><div class="eyebrow">FOUR SUBJECTS · PROGRESS</div><h2>科目別学習状況</h2><div class="subject-progress-grid">${subjectRows}</div><p class="subtitle" style="margin-top:13px">同じ用語が複数科目に関連する場合、科目別数にはそれぞれ計上します。全科目数はユニーク語数です。</p><div style="margin:18px 0"><div style="font-size:13px;display:flex;justify-content:space-between"><strong>${activeSubject==='ALL'?'全科目':activeSubject} の学習進捗</strong><span>${r.reviewed} / ${r.total}語</span></div><div class="meter" style="height:11px;margin-top:7px"><div style="width:${r.total?Math.round(100*r.reviewed/r.total):0}%"></div></div></div>${groups.map(([name,words])=>`<div class="barrow"><span>${esc(name)}</span><div class="track"><div class="fill" style="width:${Math.round(100*words.filter(w=>db.progress[w.id]).length/words.length)}%"></div></div><b>${words.filter(w=>db.progress[w.id]).length}/${words.length}</b></div>`).join('')}<div class="note-block" style="margin-top:15px">「覚えた」は初回3日後、「あやふや」は翌日、「もう一度」は10分後を目安に復習対象となります。</div></section><section class="panel"><div class="eyebrow">MY DATA</div><h2>データ保存と引き継ぎ</h2><p class="subtitle" style="margin:10px 0 15px">既存の単語と学習履歴を保持する保存形式です。Safariとホーム画面版は自動同期しません。端末変更時はバックアップを保存してください。</p><div class="btnrow"><button class="btn primary" type="button" id="export">↓ 全科目バックアップ保存</button><button class="btn secondary" type="button" id="importBtn">↑ バックアップを統合</button><input id="importFile" type="file" accept="application/json,.json" style="display:none"></div><div class="note-block" style="margin-top:16px"><strong>Safari ⇄ ホーム画面版でデータを移す</strong><p style="margin:8px 0">① 保存元で「全データをコピー」 → ② 保存先で貼り付け → ③ 「統合」。重複は増やさず科目タグも統合します。</p><button class="btn primary" type="button" id="sync-copy">① 全データをコピー</button><label class="field-label" for="sync-paste" style="margin-top:12px">② 他の画面からコピーしたデータ</label><textarea class="field ai-textarea" id="sync-paste" rows="3" placeholder="ここにバックアップのJSONを貼り付け"></textarea><div style="margin-top:10px"><button class="btn secondary" type="button" id="sync-merge">③ データを統合</button></div><p id="sync-feedback" role="status" style="font-size:12px;color:#526681;margin:9px 0"></p><small>復習履歴はGitHubに公開されません。手動移行です。</small></div>${!hasStorage?'<div class="alert error">端末内への保存が制限されています。必ずバックアップを使用してください。</div>':''}</section>`
+ return `${statHtml()}${fsrsSummary()}<section class="panel"><div class="eyebrow">FOUR SUBJECTS · PROGRESS</div><h2>科目別学習状況</h2><div class="subject-progress-grid">${subjectRows}</div><p class="subtitle" style="margin-top:13px">同じ用語が複数科目に関連する場合、科目別数にはそれぞれ計上します。全科目数はユニーク語数です。</p><div style="margin:18px 0"><div style="font-size:13px;display:flex;justify-content:space-between"><strong>${activeSubject==='ALL'?'全科目':activeSubject} の学習進捗</strong><span>${r.reviewed} / ${r.total}語</span></div><div class="meter" style="height:11px;margin-top:7px"><div style="width:${r.total?Math.round(100*r.reviewed/r.total):0}%"></div></div></div>${groups.map(([name,words])=>`<div class="barrow"><span>${esc(name)}</span><div class="track"><div class="fill" style="width:${Math.round(100*words.filter(w=>db.progress[w.id]).length/words.length)}%"></div></div><b>${words.filter(w=>db.progress[w.id]).length}/${words.length}</b></div>`).join('')}<div class="note-block" style="margin-top:15px">FSRS-6の標準係数で単語ごとの次回復習間隔を計算します。短期再学習中の「覚えた」は10分後または翌日以降です。</div></section><section class="panel"><div class="eyebrow">MY DATA</div><h2>データ保存と引き継ぎ</h2><p class="subtitle" style="margin:10px 0 15px">既存の単語と学習履歴を保持する保存形式です。Safariとホーム画面版は自動同期しません。端末変更時はバックアップを保存してください。</p><div class="btnrow"><button class="btn primary" type="button" id="export">↓ 全科目バックアップ保存</button><button class="btn secondary" type="button" id="importBtn">↑ バックアップを統合</button><input id="importFile" type="file" accept="application/json,.json" style="display:none"></div><div class="note-block" style="margin-top:16px"><strong>Safari ⇄ ホーム画面版でデータを移す</strong><p style="margin:8px 0">① 保存元で「全データをコピー」 → ② 保存先で貼り付け → ③ 「統合」。重複は増やさず科目タグも統合します。</p><button class="btn primary" type="button" id="sync-copy">① 全データをコピー</button><label class="field-label" for="sync-paste" style="margin-top:12px">② 他の画面からコピーしたデータ</label><textarea class="field ai-textarea" id="sync-paste" rows="3" placeholder="ここにバックアップのJSONを貼り付け"></textarea><div style="margin-top:10px"><button class="btn secondary" type="button" id="sync-merge">③ データを統合</button></div><p id="sync-feedback" role="status" style="font-size:12px;color:#526681;margin:9px 0"></p><small>復習履歴はGitHubに公開されません。手動移行です。</small></div>${!hasStorage?'<div class="alert error">端末内への保存が制限されています。必ずバックアップを使用してください。</div>':''}</section>`
 }
 function render(preserve=true){const y=window.scrollY;reconcileStudySession();renderSubjectBar();renderNav();$('app').innerHTML=(tab==='study'?'':resumeStudyPanel())+(tab==='study'?study():tab==='library'?library():tab==='add'?addPage():progressPage());if(preserve)window.scrollTo(0,y)}
 function toast(msg,err=false){let old=$('toast');if(old)old.remove();const e=document.createElement('div');e.id='toast';e.className='toast';e.textContent=msg;e.style.background=err?'#903441':'#203c5b';document.body.appendChild(e);if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.remove(),2400)}
@@ -722,10 +811,10 @@ function speakEnglish(input){
 function flip(){let card=$('flashcard');if(!card)return;let on=card.classList.toggle('flipped');card.setAttribute('aria-pressed',String(on));$('pre-grade').classList.toggle('hide',on);$('grade').classList.toggle('hide',!on);document.querySelectorAll('.compact-zone .answer-only').forEach(el=>el.classList.toggle('hide',!on));session.flipped=on;saveStudySession()}
 function moveStudy(delta){session.index=Math.max(0,Math.min(session.items.length,session.index+delta));session.flipped=false;saveStudySession();render();const card=$('flashcard')||document.querySelector('.compact-zone .empty');if(card){const top=card.getBoundingClientRect().top;if(top<0||top>window.innerHeight*.7)card.scrollIntoView({block:'start',behavior:'auto'})}}
 function next(){moveStudy(1)}
-function grade(r){const w=currentWord();if(!w)return;const p=db.progress[w.id]||{reps:0,interval:0};if(r==='again'||r==='hard'){
+function grade(r){const w=currentWord();if(!w)return;const p=db.progress[w.id]||{reps:0,interval:0};const now=Date.now(),plan=fsrsNext(p,r,now);if(r==='again'||r==='hard'){
  p[r+'Count']=(Number(p[r+'Count'])||0)+1;
  const now=Date.now();p.missDates=[...(Array.isArray(p.missDates)?p.missDates:[]).filter(t=>t>=now-30*86400000),now];
- }let interval=0;if(r==='again'){p.reps=0;p.interval=0;p.due=Date.now()+10*60*1000}else if(r==='hard'){p.reps=Math.max(0,p.reps);p.interval=1;p.due=Date.now()+24*60*60*1000}else{p.reps=(p.reps||0)+1;interval=p.reps===1?3:p.reps===2?7:Math.round(Math.max(7,(p.interval||7)*2.2));p.interval=interval;p.due=Date.now()+interval*24*60*60*1000}p.last=r;p.updated=Date.now();db.progress[w.id]=p;save();session.done++;next()}
+ }p.reps=r==='again'?0:r==='good'?(Number(p.reps)||0)+1:Math.max(0,Number(p.reps)||0);p.interval=plan.interval;p.due=plan.due;p.fsrs=plan.fsrs;p.fsrsLog=[...(Array.isArray(p.fsrsLog)?p.fsrsLog:[]),{at:now,rating:r,mode,direction,interval:plan.interval}].slice(-250);p.last=r;p.updated=now;db.progress[w.id]=p;save();session.done++;next()}
 function updateLibrary(){const n=$('library-rows');if(n)n.innerHTML=libraryRows()}
 function wordSave(e){
  e.preventDefault();
@@ -826,19 +915,19 @@ document.addEventListener('click',e=>{const pronunciation=e.target.closest('[dat
   switchStudyContext(activeSubject,kind);
   if(!currentWord())restart();
   render(false);$('flashcard')?.scrollIntoView({block:'nearest'});return
- }if(e.target.closest('#resume-study')){tab='study';render(false);$('flashcard')?.scrollIntoView({block:'center'});return}const subjectButton=e.target.closest('[data-subject]');if(subjectButton){switchStudyContext(subjectButton.dataset.subject,mode);importSubject=activeSubject==='ALL'?'FAR':activeSubject;render(false);return}const nav=e.target.closest('[data-nav]');if(nav){saveStudySession();tab=nav.dataset.nav;editingId=null;render(false);window.scrollTo(0,0);return}const modeBtn=e.target.closest('[data-mode]');if(modeBtn){switchStudyContext(activeSubject,modeBtn.dataset.mode);render();return}const dirBtn=e.target.closest('[data-direction]');if(dirBtn){direction=dirBtn.dataset.direction;session.flipped=false;saveStudySession();render();return}if(e.target.closest('#flashcard')||e.target.closest('#reveal')){flip();return}const rating=e.target.closest('[data-grade]');if(rating){if(session.flipped)grade(rating.dataset.grade);return}if(e.target.closest('#skip')){next();return}if(e.target.closest('#prev')){moveStudy(-1);return}if(e.target.closest('#restart')||e.target.closest('#retry')){if(e.target.closest('#restart')&&session.index>0&&!confirm('出題セットを最初から作り直しますか？ 学習履歴は残ります。'))return;restart();render();return}if(e.target.closest('#toggle-star')){const w=currentWord();if(w){w.flagged=!w.flagged;save();render();toast(w.flagged?'重点単語に追加':'重点設定を解除')}return}const star=e.target.closest('[data-star]');if(star){const w=db.words.find(x=>x.id===star.dataset.star);if(w){w.flagged=!w.flagged;save();updateLibrary()}return}const edit=e.target.closest('[data-edit]');if(edit){editingId=edit.dataset.edit;tab='add';render(false);window.scrollTo(0,0);return}const del=e.target.closest('[data-delete]');if(del){const w=db.words.find(x=>x.id===del.dataset.delete);if(w?.id.startsWith('custom-')&&confirm('この単語を削除しますか？')){db.words=db.words.filter(x=>x.id!==w.id);delete db.progress[w.id];save();reconcileStudySession();saveStudySession();renderSubjectBar();updateLibrary()}return}if(e.target.closest('#more')){visibleLimit+=50;updateLibrary();return}if(e.target.closest('#cancel-edit')){editingId=null;render();return}if(e.target.closest('#ai-copy-selection')){copyAI(true);return}if(e.target.closest('#ai-copy')){copyAI();return}if(e.target.closest('#ai-file-btn')){$('ai-file')?.click();return}if(e.target.closest('#ai-parse')){aiDraft=$('ai-paste').value;aiParse(aiDraft);return}if(e.target.closest('#ai-clear')){aiCandidates=[];aiDraft='';if($('ai-paste'))$('ai-paste').value='';if($('ai-feedback'))$('ai-feedback').innerHTML='';aiPreviewRefresh();return}if(e.target.closest('#ai-save')){aiSave();return}if(e.target.closest('#bulk-add')){bulkAdd();return}if(e.target.closest('#sync-copy')){syncCopy();return}if(e.target.closest('#sync-merge')){syncMerge();return}if(e.target.closest('#export')){exportData();return}if(e.target.closest('#importBtn')){$('importFile').click();return}if(e.target.closest('#resetProgress')){if(confirm('学習の判定と復習予定をすべて削除しますか？単語と重点設定は残ります。')){db.progress={};save();restart();render();toast('学習判定をリセットしました')}return}});
+ }if(e.target.closest('#resume-study')){tab='study';render(false);$('flashcard')?.scrollIntoView({block:'center'});return}const subjectButton=e.target.closest('[data-subject]');if(subjectButton){switchStudyContext(subjectButton.dataset.subject,mode);importSubject=activeSubject==='ALL'?'FAR':activeSubject;render(false);return}const nav=e.target.closest('[data-nav]');if(nav){saveStudySession();tab=nav.dataset.nav;editingId=null;render(false);window.scrollTo(0,0);return}const modeBtn=e.target.closest('[data-mode]');if(modeBtn){switchStudyContext(activeSubject,modeBtn.dataset.mode);render();return}const dirBtn=e.target.closest('[data-direction]');if(dirBtn){direction=dirBtn.dataset.direction;session.flipped=false;saveStudySession();render();return}if(e.target.closest('#flashcard')||e.target.closest('#reveal')){flip();return}const rating=e.target.closest('[data-grade]');if(rating){if(session.flipped)grade(rating.dataset.grade);return}if(e.target.closest('#skip')){const w=currentWord();if(w&&db.progress[w.id]){session.autoSeen||={};session.autoSeen[w.id]=db.progress[w.id].due}next();return}if(e.target.closest('#prev')){moveStudy(-1);return}if(e.target.closest('#restart')||e.target.closest('#retry')){if(e.target.closest('#restart')&&session.index>0&&!confirm('出題セットを最初から作り直しますか？ 学習履歴は残ります。'))return;restart();render();return}if(e.target.closest('#toggle-star')){const w=currentWord();if(w){w.flagged=!w.flagged;save();render();toast(w.flagged?'重点単語に追加':'重点設定を解除')}return}const star=e.target.closest('[data-star]');if(star){const w=db.words.find(x=>x.id===star.dataset.star);if(w){w.flagged=!w.flagged;save();updateLibrary()}return}const edit=e.target.closest('[data-edit]');if(edit){editingId=edit.dataset.edit;tab='add';render(false);window.scrollTo(0,0);return}const del=e.target.closest('[data-delete]');if(del){const w=db.words.find(x=>x.id===del.dataset.delete);if(w?.id.startsWith('custom-')&&confirm('この単語を削除しますか？')){db.words=db.words.filter(x=>x.id!==w.id);delete db.progress[w.id];save();reconcileStudySession();saveStudySession();renderSubjectBar();updateLibrary()}return}if(e.target.closest('#more')){visibleLimit+=50;updateLibrary();return}if(e.target.closest('#cancel-edit')){editingId=null;render();return}if(e.target.closest('#ai-copy-selection')){copyAI(true);return}if(e.target.closest('#ai-copy')){copyAI();return}if(e.target.closest('#ai-file-btn')){$('ai-file')?.click();return}if(e.target.closest('#ai-parse')){aiDraft=$('ai-paste').value;aiParse(aiDraft);return}if(e.target.closest('#ai-clear')){aiCandidates=[];aiDraft='';if($('ai-paste'))$('ai-paste').value='';if($('ai-feedback'))$('ai-feedback').innerHTML='';aiPreviewRefresh();return}if(e.target.closest('#ai-save')){aiSave();return}if(e.target.closest('#bulk-add')){bulkAdd();return}if(e.target.closest('#sync-copy')){syncCopy();return}if(e.target.closest('#sync-merge')){syncMerge();return}if(e.target.closest('#export')){exportData();return}if(e.target.closest('#importBtn')){$('importFile').click();return}if(e.target.closest('#resetProgress')){if(confirm('学習の判定と復習予定をすべて削除しますか？単語と重点設定は残ります。')){db.progress={};save();restart();render();toast('学習判定をリセットしました')}return}});
 document.addEventListener('input',e=>{if(e.target.id==='ai-prompt-pages'){aiPromptPages=e.target.value}if(e.target.id==='batch-source'){batchSource=e.target.value;aiPreviewRefresh()}if(e.target.id==='search'){search=e.target.value;visibleLimit=40;updateLibrary()}if(e.target.id==='ai-paste'){aiDraft=e.target.value}if(e.target.matches('[data-ai-index][data-ai-field]')&&e.target.dataset.aiField!=='selected'){const row=aiCandidates[Number(e.target.dataset.aiIndex)];if(row)row[e.target.dataset.aiField]=e.target.value}});
 document.addEventListener('change',e=>{if(e.target.id==='review-source'&&e.target.value){switchStudyContext(activeSubject,'source',e.target.value);tab='study';if(!currentWord())restart();render(false);return}
  if(e.target.matches('[data-diff-row]')){
   const i=Number(e.target.dataset.diffRow),d=aiMeta().diffs[i][Number(e.target.dataset.diffItem)],w=aiCandidates[i];
   w.choices||={};w.choices[JSON.stringify([d.key,d.value])]=e.target.checked;w.selected=true;aiPreviewRefresh();return
  }
- if(e.target.id==='speechRate'){const next=Number(e.target.value);if([0.65,0.85,1].includes(next)){speechRate=next;try{localStorage.setItem(SPEECH_RATE_KEY,String(next))}catch(e){};return}}if(e.target.id==='filter'){filter=e.target.value;visibleLimit=40;updateLibrary()}if(e.target.id==='ai-default-subject'){importSubject=e.target.value;if(aiCandidates.length){aiCandidates.forEach(w=>{if(!w.explicitSubject)w.subjects=[importSubject]});aiPreviewRefresh()}}if(e.target.matches('[data-ai-index][data-ai-subject]')){const w=aiCandidates[Number(e.target.dataset.aiIndex)];if(w){const selected=new Set(getSubjects(w));if(e.target.checked)selected.add(e.target.dataset.aiSubject);else selected.delete(e.target.dataset.aiSubject);if(!selected.size){e.target.checked=true;return}w.subjects=[...selected];w.selected=true;w.explicitSubject=true;aiPreviewRefresh()}}if(e.target.id==='studyModeSelect'){switchStudyContext(activeSubject,e.target.value);render()}if(e.target.id==='directionSelect'){direction=e.target.value;session.flipped=false;saveStudySession();render()}if(e.target.id==='importFile'&&e.target.files?.[0])importData(e.target.files[0]);if(e.target.id==='ai-file'&&e.target.files?.[0]){aiFile(e.target.files[0]);e.target.value=''}if(e.target.matches('[data-ai-index][data-ai-field]')){const row=aiCandidates[Number(e.target.dataset.aiIndex)];if(row){if(e.target.dataset.aiField==='selected')row.selected=e.target.checked;else{row[e.target.dataset.aiField]=e.target.value;const m=aiMeta();if(['new','linked'].includes(m.status[Number(e.target.dataset.aiIndex)]))row.selected=true}aiPreviewRefresh()}}});
+ if(e.target.id==='fsrs-retention'){const v=Number(e.target.value);if([.85,.9,.95].includes(v)){retention=v;try{localStorage.setItem(RETENTION_KEY,String(v))}catch(e){}render();toast('目標保持率を変更しました。次回判定から適用')}return}if(e.target.id==='speechRate'){const next=Number(e.target.value);if([0.65,0.85,1].includes(next)){speechRate=next;try{localStorage.setItem(SPEECH_RATE_KEY,String(next))}catch(e){};return}}if(e.target.id==='filter'){filter=e.target.value;visibleLimit=40;updateLibrary()}if(e.target.id==='ai-default-subject'){importSubject=e.target.value;if(aiCandidates.length){aiCandidates.forEach(w=>{if(!w.explicitSubject)w.subjects=[importSubject]});aiPreviewRefresh()}}if(e.target.matches('[data-ai-index][data-ai-subject]')){const w=aiCandidates[Number(e.target.dataset.aiIndex)];if(w){const selected=new Set(getSubjects(w));if(e.target.checked)selected.add(e.target.dataset.aiSubject);else selected.delete(e.target.dataset.aiSubject);if(!selected.size){e.target.checked=true;return}w.subjects=[...selected];w.selected=true;w.explicitSubject=true;aiPreviewRefresh()}}if(e.target.id==='studyModeSelect'){switchStudyContext(activeSubject,e.target.value);render()}if(e.target.id==='directionSelect'){direction=e.target.value;session.flipped=false;saveStudySession();render()}if(e.target.id==='importFile'&&e.target.files?.[0])importData(e.target.files[0]);if(e.target.id==='ai-file'&&e.target.files?.[0]){aiFile(e.target.files[0]);e.target.value=''}if(e.target.matches('[data-ai-index][data-ai-field]')){const row=aiCandidates[Number(e.target.dataset.aiIndex)];if(row){if(e.target.dataset.aiField==='selected')row.selected=e.target.checked;else{row[e.target.dataset.aiField]=e.target.value;const m=aiMeta();if(['new','linked'].includes(m.status[Number(e.target.dataset.aiIndex)]))row.selected=true}aiPreviewRefresh()}}});
 document.addEventListener('submit',e=>{if(e.target.id==='wordform')wordSave(e)});
 document.addEventListener('toggle',e=>{if(e.target.id==='study-settings')studySettingsOpen=e.target.open},true);
 window.addEventListener('pagehide',saveStudySession);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveStudySession()});
-if(!restoreStudySession())restart();render(false);
+if(!restoreStudySession())restart();render(false);setInterval(reviewTick,1000);window.addEventListener('focus',reviewTick);document.addEventListener('visibilitychange',reviewTick);
 </script>
 </body>
 </html>
