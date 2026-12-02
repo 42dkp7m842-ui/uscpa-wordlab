@@ -46,7 +46,26 @@ const restoreInput=add('input');restoreInput.type='file';restoreInput.accept='.j
 button('選択したバックアップを復元',restoreBackup);
 const logoutButton=button('同期停止・ログアウト',logout);
 const consoleLink=add('a','Firebase Consoleで容量を確認');consoleLink.href='https://console.firebase.google.com/';consoleLink.target='_blank';consoleLink.rel='noopener noreferrer';
-document.body.append(root);
+// Keep Word Lab's sync controls inside the padded, scrollable app layout.
+const wordLabMain = adapter.scope === 'uscpa' ? document.querySelector('.layout > #app') : null;
+const wordLabNav = wordLabMain ? document.getElementById('nav') : null;
+if(wordLabMain && wordLabNav){
+ root.style.cssText += ';box-sizing:border-box;width:100%;max-width:none;margin:0 0 16px;padding:14px;background:var(--surface);border-color:var(--border);overflow-wrap:anywhere';
+ summary.style.cssText='cursor:pointer;min-height:44px;display:list-item;padding:10px 0;font-weight:750;line-height:1.5;box-sizing:border-box';
+ panel.style.minWidth='0';
+ for(const el of panel.querySelectorAll('button,input')){
+   el.style.cssText += ';box-sizing:border-box;min-height:44px;width:100%;min-width:0;max-width:100%;font-size:16px;white-space:normal';
+ }
+ const style=document.createElement('style');
+ style.textContent='@media(max-width:690px){.layout{padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))}html{scroll-padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px))}}';
+ document.head.append(style);
+ wordLabMain.before(root);
+ const updateVisibility=()=>{root.hidden=!wordLabNav.querySelector('[data-nav="progress"][aria-current="page"]');};
+ updateVisibility();
+ new MutationObserver(updateVisibility).observe(wordLabNav,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current']});
+}else{
+ document.body.append(root);
+}
 function loginFields(signedIn){ for(const el of [email,password,connect])el.hidden=signedIn; logoutButton.hidden=!signedIn; }
 loginFields(false);
 let sdk,auth,firestore,user,active=false,busy=false,pending=null,lastRun=0,config,namespace,epoch=0;
