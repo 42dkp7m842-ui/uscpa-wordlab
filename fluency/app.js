@@ -2,7 +2,7 @@ import {units,modes,scenarios,stories} from './material.js';
 import {createStudio} from './studio.js';
 import {localDay,targetMatches,measurementCards,skillStats,latestMeasurement,proficiency,toeicCefr,makeScoreEntry,latestToeic} from './measurement.js';
 const KEY='fluency-lab-v1', GENERAL='english-lab-2026-11-v1', CPA='uscpa-wordlab-v1', DAY=86400000;
-const backupKeys=[KEY,GENERAL,CPA,'english-lab-current-session-v1','english-lab-retention-v1','uscpa-wordlab-retention-v1','uscpa-wordlab-study-session-v2','uscpa-wordlab-study-contexts-v3','uscpa-wordlab-speech-rate-v1'];
+const backupKeys=[KEY,GENERAL,CPA,'english-lab-current-session-v1','english-lab-retention-v1','uscpa-wordlab-retention-v1','uscpa-wordlab-study-session-v2','uscpa-wordlab-study-contexts-v3','uscpa-wordlab-speech-rate-v1','uscpa-wordlab-display-theme-v1'];
 const fresh=()=>({version:1,theme:'system',minutes:10,help:'auto',level:'A1',added:[],log:[],review:{},session:null,exams:[],measurements:[],toeicScores:[],first:Date.now()});
 const state=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'));
 if(!Array.isArray(state.measurements))state.measurements=[];
@@ -24,10 +24,14 @@ function note(s){$('#notice').textContent=s;clearTimeout(timer);timer=setTimeout
 const tabs={home:'今日',map:'教材',review:'復習',insight:'分析',tools:'設定・連携'};
 let page='home';
 const studio=createStudio({state,all,esc,save,draw,note,open:()=>{page='studio';draw()}});
-function syncThemeColor(){const dark=state.theme==='dark'||(state.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#131B25':'#F1F4F7')}
+const SUN="<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg>",MOON="<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z\"/></svg>";
+function paintThemeButton(button,dark){if(!button)return;button.innerHTML=dark?SUN:MOON;button.setAttribute('aria-label',dark?'ライトモードに切り替える':'ダークモードに切り替える');button.title=button.getAttribute('aria-label')}
+function resolvedDark(){return state.theme==='dark'||(state.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function syncThemeColor(){const dark=resolvedDark();document.documentElement.dataset.theme=state.theme;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#131B25':'#F1F4F7');paintThemeButton($('#theme-toggle'),dark)}
+$('#theme-toggle').addEventListener('click',()=>{state.theme=resolvedDark()?'light':'dark';save();syncThemeColor()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',syncThemeColor);
 function draw(){syncThemeColor();document.body.dataset.page=page;
- document.documentElement.dataset.theme=state.theme;$('#theme').value=state.theme;
+ document.documentElement.dataset.theme=state.theme;
  $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>btn('page',v,k).replace('<button','<button aria-current="'+(page===k)+'"')).join('');
  view.innerHTML=({home,map,review,insight,tools,study,studio:studio.render}[page])();
 }
@@ -183,7 +187,7 @@ function restore(raw){const b=JSON.parse(raw);if(b.format!=='word-labs-backup-v1
  const before=pairs.map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of pairs)localStorage.setItem(k,v)}catch(e){for(const [k,v] of before){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}throw e}location.reload()}
 function audio(t,c,s){if(!window.speechSynthesis){note('この端末では読み上げを利用できません');return}if(s?.measure&&c?.heard&&c.m==='listening')return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=(s?.measure?.level||state.level)==='A1'?.85:.95;const listen=c?.m==='listening';u.onend=()=>{if(listen&&state.session===s){c.heard=true;c.plays=(c.plays||0)+1;save();if(page==='study'&&s.cards[s.i]===c)draw()}};u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))note('音声を再生できません。端末の英語音声・音量を確認してください。未測定のまま保存できます。')};speechSynthesis.speak(u)}
 document.addEventListener('input',e=>{if(studio.handleInput(e))return;if(e.target.id==='draft'){state.session.cards[state.session.i].draft=e.target.value;save()}if(e.target.id==='search')$('#matches').innerHTML=matches(e.target.value)});
-document.addEventListener('change',async e=>{if(studio.handleChange(e))return;const id=e.target.id;if(id==='analysisLevel'){analysisLevel=e.target.value;draw();return}if(id==='analysisPeriod'){analysisPeriod=Number(e.target.value);draw();return}if(['minutes','level','help','theme'].includes(id)){state[id]=id==='minutes'?Number(e.target.value):e.target.value;save();if(id==='theme'){document.documentElement.dataset.theme=state.theme;syncThemeColor()}if(id==='level'&&page==='home'){analysisLevel=state.level;draw()}}if(id==='restore'&&e.target.files[0])try{restore(await e.target.files[0].text())}catch(err){note(err.message)}});
+document.addEventListener('change',async e=>{if(studio.handleChange(e))return;const id=e.target.id;if(id==='analysisLevel'){analysisLevel=e.target.value;draw();return}if(id==='analysisPeriod'){analysisPeriod=Number(e.target.value);draw();return}if(['minutes','level','help'].includes(id)){state[id]=id==='minutes'?Number(e.target.value):e.target.value;save();if(id==='level'&&page==='home'){analysisLevel=state.level;draw()}}if(id==='restore'&&e.target.files[0])try{restore(await e.target.files[0].text())}catch(err){note(err.message)}});
 document.addEventListener('click',async e=>{if(e.target.closest('[data-studio]')){await studio.handleClick(e);return}
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,s=state.session,c=s?.cards[s.i];
  try{switch(a){
