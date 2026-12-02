@@ -567,6 +567,37 @@ qList=function(){return qualityMode==='core'?qWords().filter(x=>!elCoreManual[dk
 
 render();warmDictionary();if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(function(){});
 
-window.LearningSyncAdapter=window.makeLearningSyncAdapter('english',DBKEY,()=>data,[SESSION_KEY,RETENTION_KEY],v=>v&&Array.isArray(v.words)&&Array.isArray(v.phrases)&&v.words.concat(v.phrases).every(w=>w&&typeof w.id==='string'&&typeof w.term==='string')&&v.review&&typeof v.review==='object'&&Array.isArray(v.logs));
+const localAdapter=window.makeLearningSyncAdapter('english',DBKEY,()=>data,[SESSION_KEY,RETENTION_KEY],v=>v&&Array.isArray(v.words)&&Array.isArray(v.phrases)&&v.words.concat(v.phrases).every(w=>w&&typeof w.id==='string'&&typeof w.term==='string')&&v.review&&typeof v.review==='object'&&Array.isArray(v.logs));
+function currentDictionary(){
+ if(!qualityReady||qualitySaving)throw Error('辞書の読み込み・保存後に同期してください。');
+ return JSON.parse(JSON.stringify(qualityData));
+}
+function validDictionary(value){
+ return value && typeof value==='object' && !Array.isArray(value) && Object.values(value).every(row=>row && typeof row==='object' && !Array.isArray(row));
+}
+window.LearningSyncAdapter={
+ ...localAdapter,
+ read(){return {...localAdapter.read(),dictionary:currentDictionary()};},
+ validate(value){
+   if(!value||!validDictionary(value.dictionary))return false;
+   const {dictionary,...local}=value;
+   return localAdapter.validate(local);
+ },
+ backup(){return {...localAdapter.backup(),dictionary:currentDictionary()};},
+ async apply(value){
+   if(!this.validate(value))throw Error('辞書データの形式が違います。');
+   const {dictionary,...local}=value;
+   await qPersist(dictionary);
+   qualityData=dictionary;
+   localAdapter.apply(local);
+ },
+ async restore(entries){
+   const {dictionary,...local}=entries;
+   if(dictionary!==undefined&&!validDictionary(dictionary))throw Error('辞書バックアップの形式が違います。');
+   const previous=currentDictionary();
+   if(dictionary!==undefined){await qPersist(dictionary);qualityData=dictionary;}
+   try{localAdapter.restore(local);}catch(error){if(dictionary!==undefined){await qPersist(previous);qualityData=previous;}throw error;}
+ }
+};
 import('../cloud-sync.mjs').catch(e=>console.warn('Cloud Sync preview unavailable',e));
 </script><script src="../bridge.js"></script></body></html>
