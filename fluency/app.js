@@ -181,7 +181,8 @@ function makeExam(){
 function validateUnit(u){return Array.isArray(u)&&u.length===11&&u.every(x=>typeof x==='string'&&x.trim()&&x.length<=4000)&&levels.includes(u[0])&&norm(u[3])===norm(u[5].split(' / ').join(' '))&&u[5].includes(' / ')&&norm(u[7])!==norm(u[8])}
 function backup(){const entries=Object.fromEntries(backupKeys.flatMap(k=>localStorage.getItem(k)===null?[]:[[k,localStorage.getItem(k)]]));const url=URL.createObjectURL(new Blob([JSON.stringify({format:'word-labs-backup-v1',entries})],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='word-labs-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 function restore(raw){const b=JSON.parse(raw);if(b.format!=='word-labs-backup-v1'||!b.entries||!Object.keys(b.entries).length)throw Error('バックアップ形式が違います');
- const pairs=Object.entries(b.entries);for(const [k,v] of pairs){if(!backupKeys.includes(k)||typeof v!=='string')throw Error('保存キーが不正です');const d=JSON.parse(v);
+ const pairs=Object.entries(b.entries);for(const [k,v] of pairs){if(!backupKeys.includes(k)||typeof v!=='string')throw Error('保存キーが不正です');const d=k==='uscpa-wordlab-display-theme-v1'&&['light','dark'].includes(v)?v:JSON.parse(v);
+ if(k==='uscpa-wordlab-display-theme-v1'&&!['light','dark'].includes(d))throw Error('テーマ設定が不正です');
  if((k===KEY&&(d?.version!==1||!Array.isArray(d.log)||!Array.isArray(d.added)||!d.added.every(validateUnit)||!Array.isArray(d.exams)||!d.review))||([GENERAL,CPA].includes(k)&&!Array.isArray(d?.words))||(k===GENERAL&&!Array.isArray(d.phrases)))throw Error('保存データの構造が違います')}
  if(!confirm('ファイルに含まれる '+pairs.length+' 件の保存項目をこの端末に上書きしますか？'))return;
  const before=pairs.map(([k])=>[k,localStorage.getItem(k)]);try{for(const [k,v] of pairs)localStorage.setItem(k,v)}catch(e){for(const [k,v] of before){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}throw e}location.reload()}
