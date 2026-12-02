@@ -65,3 +65,31 @@ export function skillStats(records,level,now=Date.now()){
 }
 
 export function latestMeasurement(records,level){return (records||[]).filter(r=>!level||r.level===level).slice().sort((a,b)=>b.at-a.at)[0]}
+
+export function proficiency(stats,level){
+ const names={A1:['基礎入門','基礎形成','基礎安定'],A2:['日常入門','日常形成','日常安定'],B1:['実務入門','実務形成','実務安定'],B2:['応用入門','応用形成','応用安定']};
+ const n=Math.min(...stats.map(x=>x.n)),min=Math.min(...stats.map(x=>x.percent??0));
+ if(stats.length!==4||n<6)return {code:level+' · 測定中',name:'測定データ収集中',n,next:'同じ難易度で3日以上の測定が必要です。'};
+ const step=min>=80?3:min>=60?2:1;
+ return {code:level+'.'+step,name:(names[level]||names.A1)[step-1],n,min,next:step===3?(level==='B2'?'外部試験・初見教材で応用力を確認しましょう。':'次の難易度に挑戦できます。'):('全技能で'+(step===1?60:80)+'%以上を目指しましょう。')};
+}
+
+export function validToeicPart(v){return Number.isInteger(v)&&v>=5&&v<=495&&v%5===0}
+
+export function validToeicTotal(v){return Number.isInteger(v)&&v>=10&&v<=990&&v%5===0}
+
+export function toeicCefr(l,r){
+ if(!validToeicPart(l)||!validToeicPart(r))return null;
+ for(const [name,a,b] of [['C1',490,455],['B2',400,385],['B1',275,275],['A2',110,115],['A1',60,60]])if(l>=a&&r>=b)return name;
+ return 'A1最低点未満';
+}
+
+export function makeScoreEntry(total,l,r,source,day){
+ const hasL=l!=='',hasR=r!=='';
+ if(hasL!==hasR)throw Error('ListeningとReadingは両方入力してください。');
+ if(!['official','mock','self'].includes(source)||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day)))throw Error('日付・記録区分を確認してください。');
+ if(hasL){const a=Number(l),b=Number(r);if(!validToeicPart(a)||!validToeicPart(b))throw Error('L/Rは各5〜495点、5点刻みです。');if(total!==''&&Number(total)!==a+b)throw Error('合計とL/Rの合計が一致しません。');return {total:a+b,l:a,r:b,source,day}}
+ const a=Number(total);if(!validToeicTotal(a))throw Error('合計は10〜990点、5点刻みです。');return {total:a,l:null,r:null,source,day};
+}
+
+export function latestToeic(list){return (list||[]).slice().sort((a,b)=>b.day.localeCompare(a.day)||(b.at||0)-(a.at||0))[0]}
