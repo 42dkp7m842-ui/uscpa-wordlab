@@ -77,21 +77,31 @@ html[data-el-theme=light] .el-theme-options button{color:#4A5B6B}
 html[data-el-theme=light] .el-theme-options button[aria-pressed=true]{background:#285780;color:#FFFFFF}
 `;
   document.head.append(themeCSS);
-  const chooser=document.createElement('div');chooser.className='el-theme-picker';chooser.setAttribute('aria-label','表示テーマ');
-  const caption=document.createElement('span');caption.textContent='表示テーマ';
-  const choices=document.createElement('div');choices.className='el-theme-options';chooser.append(caption,choices);
+  const chooser=document.createElement('div');chooser.className='el-theme-picker el-theme-single';chooser.setAttribute('aria-label','表示テーマ');
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='el-theme-toggle';
   const media=matchMedia('(prefers-color-scheme: dark)');
-  const themes=[['system','端末'],['light','ライト'],['dark','ダーク']];
-  const selected=()=>themes.some(([v])=>v===data.displayTheme)?data.displayTheme:'system';
+  const selected=()=>['system','light','dark'].includes(data.displayTheme)?data.displayTheme:'system';
+  const resolved=()=>selected()==='system'?(media.matches?'dark':'light'):selected();
   function apply(){
-   const pref=selected(),resolved=pref==='system'?(media.matches?'dark':'light'):pref;
-   document.documentElement.dataset.elTheme=resolved;
-   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',resolved==='dark'?'#091321':'#F1F4F7');
-   choices.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===pref)));
+   const mode=resolved(),dark=mode==='dark';
+   document.documentElement.dataset.elTheme=mode;
+   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#091321':'#F1F4F7');
+   toggle.innerHTML=dark?'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z"/></svg>';
+   toggle.setAttribute('aria-label',dark?'ライトモードに切り替える':'ダークモードに切り替える');
+   toggle.title=toggle.getAttribute('aria-label');
    chooser.hidden=page!=='home';
   }
-  for(const [value,title] of themes){const b=document.createElement('button');b.type='button';b.dataset.theme=value;b.textContent=title;b.addEventListener('click',()=>{data.displayTheme=value;save();apply()});choices.append(b)}
-  const top=document.querySelector('.shell .top');if(top)top.insertAdjacentElement('afterend',chooser);
+  toggle.addEventListener('click',()=>{data.displayTheme=resolved()==='dark'?'light':'dark';save();apply()});
+  chooser.append(toggle);
+  const top=document.querySelector('.shell .top');if(top)top.append(chooser);
+  themeCSS.textContent+=`
+.el-theme-picker.el-theme-single{padding:0;margin:0;border:0;background:transparent;flex:none}
+.el-theme-toggle{display:grid;place-items:center;width:44px;height:44px;padding:10px;border:1px solid #41546B;border-radius:12px;background:#121F31;color:#F0F5FB;cursor:pointer}
+.el-theme-toggle svg{width:21px;height:21px}
+html[data-el-theme=light] .el-theme-picker.el-theme-single{background:transparent;border:0}
+html[data-el-theme=light] .el-theme-toggle{background:#FFFFFF;border-color:#8194A8;color:#285780}
+@media(max-width:360px){.top{gap:7px}.top strong{font-size:13px;letter-spacing:1px}.top small{font-size:10px}.el-theme-toggle{width:44px;height:44px}}
+`;
   // All renders update the visibility; no study session is reset on theme change.
   const previousRender=render;render=function(...args){const result=previousRender.apply(this,args);apply();return result};
   if(media.addEventListener)media.addEventListener('change',apply);else media.addListener?.(apply);
