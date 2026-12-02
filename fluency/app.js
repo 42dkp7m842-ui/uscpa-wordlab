@@ -226,3 +226,6 @@ document.addEventListener('click',async e=>{if(e.target.closest('[data-studio]')
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>note('オフライン準備が完了していません'));
 save();draw();
+
+window.LearningSyncAdapter=window.makeLearningSyncAdapter('fluency',KEY,()=>state,[],v=>v&&v.version===1&&Array.isArray(v.added)&&Array.isArray(v.log)&&v.review&&typeof v.review==='object'&&Array.isArray(v.exams)&&Array.isArray(v.measurements)&&Array.isArray(v.toeicScores));
+import('../cloud-sync.mjs').catch(e=>console.warn('Cloud Sync preview unavailable',e));
