@@ -1,4 +1,4 @@
-const cacheName='uscpa-fluency-shell-v4';
+const cacheName='uscpa-fluency-shell-v5';
 const paths=['./','./index.html','./manifest.webmanifest','./uscpa-icon-180.png','./uscpa-icon-192.png','./uscpa-icon-512.png','./bridge.js','./english-lab/','./english-lab/index.html','./english-lab/manifest.webmanifest','./english-lab/icon.svg','./fluency/','./fluency/index.html','./fluency/style.css','./fluency/app.js','./fluency/material.js','./fluency/measurement.js'];
 const shell=new Set(paths.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(paths.map(p=>new Request(p,{cache:'reload'})))).then(()=>self.skipWaiting())));
