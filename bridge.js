@@ -4,11 +4,99 @@
  const current=()=>general?data:db;
  const link=document.querySelector('#fluency-link');
  if(!link)return;
- const host=link.parentElement,panel=document.createElement('div');
- panel.style.cssText='padding:10px 12px;margin:8px auto 12px;max-width:940px;box-sizing:border-box;width:100%';
- host.insertAdjacentElement('afterend',panel);panel.append(link);
- link.style.cssText='display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:70px;box-sizing:border-box;padding:12px 15px;border-radius:15px;background:#20364C;color:#F1F5FA;text-decoration:none;font:600 14px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;border:1px solid #738BA4';
- link.innerHTML='<span style="min-width:0"><span style="display:block;font-size:10px;letter-spacing:.15em;color:#E0C39A">FLUENCY LAB</span><span style="display:block;font-size:16px;margin:2px 0">英語力トレーニング</span><span id="fluency-summary" style="display:block;color:#DCE6F0;font-size:12px;font-weight:400">今日の実力チェック · 8問</span></span><span style="flex:none;font-size:20px" aria-hidden="true">›</span>';
+
+ const host=link.parentElement,other=host.querySelector('a:not(#fluency-link)');
+ if(!other)return;
+ const panel=document.createElement('section');
+ panel.className='lab-switchboard';panel.setAttribute('aria-label','学習Labの切り替え');
+ const label=document.createElement('div');label.className='lab-switch-label';label.textContent='YOUR LEARNING LABS';
+ const grid=document.createElement('div');grid.className='lab-switch-grid';
+ panel.append(label,grid);host.replaceWith(panel);grid.append(other,link);
+ other.className='lab-switch-card '+(general?'lab-cpa':'lab-english');other.removeAttribute('style');
+ link.className='lab-switch-card lab-fluency';link.removeAttribute('style');
+ function card(el,kicker,title,desc,monogram,summary=false){
+  el.replaceChildren();
+  const mark=document.createElement('span');mark.className='lab-monogram';mark.setAttribute('aria-hidden','true');mark.textContent=monogram;
+  const body=document.createElement('span');body.className='lab-switch-copy';
+  const small=document.createElement('span');small.className='lab-kicker';small.textContent=kicker;
+  const main=document.createElement('strong');main.textContent=title;
+  const sub=document.createElement('span');sub.className='lab-description';sub.textContent=desc;if(summary)sub.id='fluency-summary';
+  const arrow=document.createElement('span');arrow.className='lab-chevron';arrow.setAttribute('aria-hidden','true');arrow.textContent='›';
+  body.append(small,main,sub);el.append(mark,body,arrow);
+ }
+ if(general)card(other,'USCPA WORD LAB','USCPA単語帳','FAR・REG・AUD・TCP','U');
+ else card(other,'ENGLISH LAB','英語・TOEIC単語帳','一般英語・ビジネス語彙','E');
+ card(link,'FLUENCY LAB','英語力トレーニング','今日の実力チェック · 8問','F/L',true);
+ const css=document.createElement('style');css.id='lab-switch-style';
+ css.textContent=`
+.lab-switchboard{box-sizing:border-box;width:100%;max-width:940px;margin:14px auto 18px;padding:0 16px;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}.shell>.lab-switchboard{padding:0;margin:4px 0 18px}.lab-switch-label{font-size:10px;letter-spacing:.15em;font-weight:750;color:#526681;margin:0 0 8px 2px}.shell>.lab-switchboard .lab-switch-label{color:#B6C4D3}.lab-switch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lab-switch-card{display:flex!important;align-items:center;gap:10px;padding:13px 14px!important;box-sizing:border-box;min-height:78px;color:#F5F7FA!important;text-decoration:none!important;border:1px solid #738BA4;border-radius:13px;min-width:0;line-height:1.35!important;text-align:left}.lab-english{background:#244B4F;border-color:#709B96}.lab-cpa{background:#304764;border-color:#8196AF}.lab-fluency{background:#20364C;border-color:#738BA4}.lab-monogram{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:9px;border:1px solid #ffffff55;font-size:12px;font-weight:800;letter-spacing:.02em}.lab-switch-copy{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}.lab-kicker{font-size:10px;letter-spacing:.12em;font-weight:750;color:#BDE5DE}.lab-fluency .lab-kicker{color:#E0C39A}.lab-cpa .lab-kicker{color:#D6E4F5}.lab-switch-copy strong{font-size:15px;color:#F5F7FA;letter-spacing:0}.lab-description{font-size:11px;color:#DCE6F0;font-weight:400}.lab-chevron{font-size:22px;flex:none;color:#F5F7FA}.lab-switch-card:focus-visible,.el-theme-picker button:focus-visible{outline:3px solid #78A8DB;outline-offset:3px}.el-theme-picker{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 15px;padding:10px 12px;border:1px solid #41546B;border-radius:13px;background:#121F31}.el-theme-picker>span{font-size:12px;font-weight:700;color:#B6C4D3}.el-theme-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;background:#091321;border-radius:9px}.el-theme-options button{color:#B6C4D3;border:1px solid transparent;border-radius:7px;min-height:44px;background:transparent;font-size:12px;font-weight:700;padding:6px 10px}.el-theme-options button[aria-pressed=true]{background:#A3E1D9;color:#10222C}.el-theme-picker[hidden]{display:none!important}
+@media(max-width:520px){.lab-switch-grid{grid-template-columns:1fr;gap:8px}.lab-switch-card{min-height:68px;padding:10px 13px!important}.lab-monogram{width:32px;height:32px}.lab-switchboard{padding:0 13px}.el-theme-options button{padding:6px 8px}}
+`;
+ document.head.append(css);
+ if(general){
+  // Keep the preference in the existing English Lab backup data; no other keys are rewritten.
+  const themeCSS=document.createElement('style');themeCSS.id='english-light-theme';
+  themeCSS.textContent=`
+html[data-el-theme=light]{color-scheme:light;background:#F1F4F7;color:#202D3B;--accent:#285780;--muted:#4A5B6B}
+html[data-el-theme=light] body{background:#F1F4F7;color:#202D3B}
+html[data-el-theme=light] .logo{background:#D7E9E5;color:#204D4C}
+html[data-el-theme=light] .top small,html[data-el-theme=light] .streak,html[data-el-theme=light] .eyebrow,html[data-el-theme=light] .shell>.lab-switchboard .lab-switch-label{color:#37586A}
+html[data-el-theme=light] .card,html[data-el-theme=light] .metric,html[data-el-theme=light] .el-card,html[data-el-theme=light] .dict-card,html[data-el-theme=light] .dict-extra,html[data-el-theme=light] .el-reference{background:#FFFFFF;color:#202D3B;border-color:#CBD5E0;box-shadow:none}
+html[data-el-theme=light] .hero{background:#E8EFF5;border-color:#B8C9D9}
+html[data-el-theme=light] .hero p,html[data-el-theme=light] .big small,html[data-el-theme=light] .muted,html[data-el-theme=light] .metric small,html[data-el-theme=light] .word small,html[data-el-theme=light] .el-label,html[data-el-theme=light] .el-note,html[data-el-theme=light] .el-list-status,html[data-el-theme=light] .el-core-source,html[data-el-theme=light] .el-status,html[data-el-theme=light] .dict-mini,html[data-el-theme=light] label{color:#4A5B6B}
+html[data-el-theme=light] .bar{background:#D6E0EA}
+html[data-el-theme=light] .bar>i{background:#285780}
+html[data-el-theme=light] .btn{background:#285780;color:#FFFFFF}
+html[data-el-theme=light] .btn.secondary,html[data-el-theme=light] .btn.outline{background:#E8EFF5;color:#234E73;border-color:#8194A8}
+html[data-el-theme=light] .chip,html[data-el-theme=light] .tag,html[data-el-theme=light] .pill,html[data-el-theme=light] .dict-tags span,html[data-el-theme=light] .el-pos{background:#E3EFEA;color:#245B50;border-color:#A1BDB3}
+html[data-el-theme=light] .word,html[data-el-theme=light] .dict-list-row,html[data-el-theme=light] .dict-sense,html[data-el-theme=light] .dict-senses p,html[data-el-theme=light] .el-sense-row,html[data-el-theme=light] .el-answer,html[data-el-theme=light] hr{border-color:#CBD5E0}
+html[data-el-theme=light] .field{background:#FFFFFF;color:#202D3B;border-color:#738498}
+html[data-el-theme=light] .field:focus{outline-color:#285780}
+html[data-el-theme=light] .cardface{background:#FFFFFF;border-color:#9DB3C6;color:#202D3B}
+html[data-el-theme=light] .answer,html[data-el-theme=light] .el-meaning,html[data-el-theme=light] .el-core-text,html[data-el-theme=light] .dict-card>summary,html[data-el-theme=light] .dict-extra>summary,html[data-el-theme=light] .dict-sense b,html[data-el-theme=light] .el-study-settings summary,html[data-el-theme=light] .el-reference>summary{color:#234E73}
+html[data-el-theme=light] .dict-detail h3,html[data-el-theme=light] .el-usage b{color:#202D3B}
+html[data-el-theme=light] .dict-example,html[data-el-theme=light] .el-example,html[data-el-theme=light] .el-usage{background:#F1F4F7;color:#202D3B;border-color:#CBD5E0}
+html[data-el-theme=light] .dict-example small,html[data-el-theme=light] .el-example p,html[data-el-theme=light] .el-usage small,html[data-el-theme=light] .el-other,html[data-el-theme=light] .el-other .el-core-text{color:#4A5B6B}
+html[data-el-theme=light] .choice{background:#FFFFFF;color:#202D3B;border-color:#738498}
+html[data-el-theme=light] .choice.correct,html[data-el-theme=light] .el-grades button[data-grade=good]{background:#E3F2E8;color:#246348;border-color:#438467}
+html[data-el-theme=light] .choice.wrong,html[data-el-theme=light] .el-grades button[data-grade=again]{background:#FBECEE;color:#963846;border-color:#B96773}
+html[data-el-theme=light] .el-grades button[data-grade=hard]{background:#FFF3DF;color:#80501C;border-color:#AD8047}
+html[data-el-theme=light] .el-grades button{background:#E8EFF5;color:#202D3B;border-color:#738498}
+html[data-el-theme=light] .notice{background:#E6F2EF;color:#245B50;border-color:#438467}
+html[data-el-theme=light] .danger{color:#963846}
+html[data-el-theme=light] .nav{background:#FFFFFFF5;border-color:#CBD5E0}
+html[data-el-theme=light] .nav button{color:#4A5B6B}
+html[data-el-theme=light] .nav button.active{color:#285780;font-weight:750}
+html[data-el-theme=light] .el-sticky{background:#F1F4F7F5}
+html[data-el-theme=light] a:not(.lab-switch-card){color:#285780}
+html[data-el-theme=light] .toast{background:#20364C;color:#FFFFFF}
+html[data-el-theme=light] .el-theme-picker{background:#FFFFFF;border-color:#CBD5E0}
+html[data-el-theme=light] .el-theme-picker>span{color:#4A5B6B}
+html[data-el-theme=light] .el-theme-options{background:#E8EFF5}
+html[data-el-theme=light] .el-theme-options button{color:#4A5B6B}
+html[data-el-theme=light] .el-theme-options button[aria-pressed=true]{background:#285780;color:#FFFFFF}
+`;
+  document.head.append(themeCSS);
+  const chooser=document.createElement('div');chooser.className='el-theme-picker';chooser.setAttribute('aria-label','表示テーマ');
+  const caption=document.createElement('span');caption.textContent='表示テーマ';
+  const choices=document.createElement('div');choices.className='el-theme-options';chooser.append(caption,choices);
+  const media=matchMedia('(prefers-color-scheme: dark)');
+  const themes=[['system','端末'],['light','ライト'],['dark','ダーク']];
+  const selected=()=>themes.some(([v])=>v===data.displayTheme)?data.displayTheme:'system';
+  function apply(){
+   const pref=selected(),resolved=pref==='system'?(media.matches?'dark':'light'):pref;
+   document.documentElement.dataset.elTheme=resolved;
+   document.querySelector('meta[name="theme-color"]')?.setAttribute('content',resolved==='dark'?'#091321':'#F1F4F7');
+   choices.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===pref)));
+   chooser.hidden=page!=='home';
+  }
+  for(const [value,title] of themes){const b=document.createElement('button');b.type='button';b.dataset.theme=value;b.textContent=title;b.addEventListener('click',()=>{data.displayTheme=value;save();apply()});choices.append(b)}
+  const top=document.querySelector('.shell .top');if(top)top.insertAdjacentElement('afterend',chooser);
+  // All renders update the visibility; no study session is reset on theme change.
+  const previousRender=render;render=function(...args){const result=previousRender.apply(this,args);apply();return result};
+  if(media.addEventListener)media.addEventListener('change',apply);else media.addListener?.(apply);
+  window.addEventListener('pageshow',apply);apply();
+ }
  function refreshFluency(){
   try{const f=JSON.parse(localStorage.getItem('fluency-lab-v1')||'{}'),r=(f.measurements||[]).slice().sort((a,b)=>b.at-a.at)[0];const line=link.querySelector('#fluency-summary');if(r&&r.results?.length){const d=new Date(),today=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');const p=Math.round(100*r.results.reduce((s,x)=>s+x.score,0)/r.results.length);line.textContent=(r.day===today?'今日の測定完了':'最新の測定 '+r.day)+' · '+r.level+' · '+p+'%（'+r.results.length+'問）'}else line.textContent='実力チェック未測定 · 8問から始める'}catch{}
  }
