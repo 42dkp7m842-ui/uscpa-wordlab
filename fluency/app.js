@@ -85,18 +85,21 @@ function map(){return block(studio.entry())+block(title('Grammar Map','基礎か
 function vocab(){
  const words=[];
  for(const k of [GENERAL,CPA]){let d=JSON.parse(localStorage.getItem(k)||'null'),list=d?[...(d.words||[]),...(d.phrases||[])]:JSON.parse(sessionStorage.getItem('fluency-seed-'+k)||'[]');
- for(const w of list)if(w.term&&w.ja)words.push({term:w.term,ja:w.ja,example:typeof w.example==='string'?w.example:'',translation:typeof w.translation==='string'?w.translation:'',source:k===CPA?'USCPA':'English'})}
- return words
+ if(k===GENERAL){const expanded=VocabularyCatalog.hydrate(d||{words:list,phrases:[]});list=expanded.words.concat(expanded.phrases)}
+ for(const w of list)if(w.term&&w.ja){const lesson=lessonDictionary.get(w.term.toLowerCase());words.push({id:w.id,studied:!!(d?.review?.[w.id]||d?.progress?.[w.id]),term:w.term,ja:w.ja,example:w.example||lesson?.example||'',translation:w.translation||(!w.example&&lesson?.translation)||'',source:k===CPA?'USCPA':'English'})}}
+ return words.sort((a,b)=>Number(b.studied)-Number(a.studied))
 }
 function wordPanel(){return '<label>英単語・日本語で検索<input id="search" placeholder="例：invoice"></label><div id="matches">'+matches('')+'</div>'}
 function matches(q){const list=vocab();return list.map((w,i)=>({...w,i})).filter(w=>(w.term+' '+w.ja).toLowerCase().includes(q.trim().toLowerCase())).slice(0,12).map(w=>btn('word',w.term+' · '+w.source,w.i)).join(' ')||'<p>単語帳の「英語力トレーニング」から開くと、初期語彙も選べます。</p>'}
 const card=(m,u,extra={})=>({m,u,...extra});
 function key(c){return JSON.stringify([c.m,c.u,c.word?.term||'',c.scene??null,...(c.controlled?['controlled']:[])])}
 function candidates(){return all().map((u,i)=>u[0]===state.level?i:-1).filter(i=>i>=0)}
-function pick(m,index=0){let pool=candidates();const last=i=>state.review[key(card(m,i))]?.at||0;pool.sort((a,b)=>last(a)-last(b));return card(m,pool[index%pool.length],m==='business'?{scene:(state.log.filter(x=>x.m===m).length+index)%4}:{})}
+function pick(m,index=0){let pool=candidates();const last=i=>state.review[key(card(m,i))]?.at||0;pool.sort((a,b)=>last(a)-last(b));return card(m,pool[index%pool.length],m==='business'?{scene:(state.log.filter(x=>x.m===m).length+index)%scenarios.length}:{})}
 function daily(){const count=Math.max(3,Math.round(state.minutes/2)),cards=[],recent=state.log.slice(-40),strands=['input','output','form','fluency'];
  const pending=due().filter(([,r])=>all()[r.c.u]?.[0]===state.level);
  if(pending.length)cards.push({...pending[0][1].c});
+ const studied=vocab().filter(w=>w.studied);
+ if(studied.length&&cards.length<count){const i=state.log.filter(x=>x.wordPractice).length;cards.push(card(i%2?'speaking':'writing',candidates()[0],{word:studied[i%studied.length]}))}
  while(cards.length<count){
  const lastExam=state.exams.at(-1)?.results||[];
  const weakness=m=>{const r=lastExam.find(r=>skill(r.m)===skill(m));return r?1-r.score:0};
@@ -122,7 +125,7 @@ function descriptor(c){const u=all()[c.u], word=c.word;
  case 'speaking':return {...base,prompt:'まず英語で言い、続けて自分の状況を一文加えましょう。',text:u[4]};
  case 'builder':return {...base,prompt:'語句を順番にタップして英文を組み立てましょう。',text:u[4],parts:u[5].split(' / ')};
  case 'immersion':if(c.u===all().findIndex(item=>item[0]===u[0])){const [name,text,prompt,answer]=stories[u[0]];return {text,audio:text,prompt:name+' · '+prompt,answer}}return {...base,prompt:'Read or listen. Summarize the main point in one sentence.',text:u[9],audio:u[9],answer:u[3]+'\nこの出来事の要点を自分の言葉で言えたか確認。'};
- case 'business':return {...base,prompt:scene[0]+' · '+scene[3],text:scene[1],audio:scene[1],follow:scene[2],answer:['I will take the bus. I expect to arrive around ten.','I will check the invoice against the purchase order. Could you send me a copy?','We need to verify the terms. Please send the signed copy through our secure portal by Friday.','Let’s ship the available items first. I will email the client an update this afternoon.'][c.scene??0]};
+ case 'business':return {...base,prompt:scene[0]+' · '+scene[3],text:scene[1],audio:scene[1],follow:scene[2],answer:scene[4]??['I will take the bus. I expect to arrive around ten.','I will check the invoice against the purchase order. Could you send me a copy?','We need to verify the terms. Please send the signed copy through our secure portal by Friday.','Let’s ship the available items first. I will email the client an update this afternoon.'][c.scene??0]};
  default:return {...base,prompt:u[10],answer:u[3]+'\n意図が伝わるか、文の形と時制を確認。'}
  }}
 function shuffled(a,offset){let b=[...a];for(let i=b.length-1;i>0;i--){offset=(offset*1664525+1013904223)>>>0;let j=offset%(i+1);[b[i],b[j]]=[b[j],b[i]]}return b}
@@ -148,7 +151,7 @@ const schema='各行は文字列11個の配列。順番は [レベル(A1/A2/B1/B
 function tools(){return block(title('English Thinking Mode')+'<label>日本語ヒント　<select id="help">'+options([['auto','習熟度に応じて減らす'],['ja','初めから表示'],['en','必要なときだけ開く']],state.help)+'</select></label>')+block(title('AI教材を追加','ChatGPTでオリジナル教材を作り、JSONを貼り付けて追加できます。')+btn('generate','教材生成プロンプト')+'<div id="prompt"></div><label>教材JSON<textarea id="import"></textarea></label>'+btn('import','確認して取り込む'))+block(title('バックアップ・復元','3つのLabの登録語・復習・設定・学習位置を端末用JSONに保存します。辞書の再取得用キャッシュは対象外です。')+btn('backup','バックアップを保存')+'<label>バックアップから復元<input type="file" id="restore" accept=".json,application/json"></label>')}
 function clean(c){const {m,u,word,scene,controlled,free}=c;return {m,u,...(m==='writing'?{controlled:!!controlled}:{}),...(free?{free:true}:{}),...(word?{word}:{}),...(scene!=null?{scene}:{})}}
 function grade(value){let s=state.session,c=s.cards[s.i];if(c.score!=null)return;
- c.score=value;if(!s.exam){const k=key(c),old=state.review[k]||{},streak=value===1?(old.streak||0)+1:0;state.review[k]={c:clean(c),at:Date.now(),streak,lastAnswer:c.draft||c.choice||'',misses:(old.misses||0)+(value<1?1:0),due:Date.now()+(value===0?10/1440:value===.5?1:[1,3,7,14,30,60][Math.min(5,streak-1)])*DAY};state.log.push({m:c.m,at:Date.now(),score:value,method:(descriptor(c).choices||descriptor(c).parts||descriptor(c).accepted)?'objective':'practice'})}save();draw()}
+ c.score=value;if(!s.exam){const k=key(c),old=state.review[k]||{},streak=value===1?(old.streak||0)+1:0;state.review[k]={c:clean(c),at:Date.now(),streak,lastAnswer:c.draft||c.choice||'',misses:(old.misses||0)+(value<1?1:0),due:Date.now()+(value===0?10/1440:value===.5?1:[1,3,7,14,30,60][Math.min(5,streak-1)])*DAY};state.log.push({wordPractice:!!c.word,m:c.m,at:Date.now(),score:value,method:(descriptor(c).choices||descriptor(c).parts||descriptor(c).accepted)?'objective':'practice'})}save();draw()}
 function advance(){const s=state.session;if(s.i<s.cards.length-1){s.i++;save();draw();return}
  if(s.exam&&s.cards.some(c=>c.score==null)){s.i=s.cards.findIndex(c=>c.score==null);save();draw();note('未回答の課題に戻ります');return}
  if(s.measure){if(!state.measurements.some(r=>r.day===s.measure.day))state.measurements.push({day:s.measure.day,level:s.measure.level,at:Date.now(),version:1,results:s.cards.map(c=>({m:c.m,score:c.score,plays:c.plays||0}))});}else if(s.exam)state.exams.push({at:Date.now(),results:s.cards.map(c=>({m:c.m,score:c.score})),variant:s.variant});
