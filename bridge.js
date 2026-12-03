@@ -125,7 +125,7 @@ html[data-el-theme=light] .el-theme-toggle{background:#FFFFFF;border-color:#8194
  }
  refreshFluency();window.addEventListener('pageshow',refreshFluency);window.addEventListener('storage',e=>{if(e.key==='fluency-lab-v1')refreshFluency()});
  link.addEventListener('click',()=>{try{
-   const d=current();
+   const d=general?VocabularyCatalog.compact(current()):current();
    sessionStorage.setItem('fluency-seed-'+key,JSON.stringify([...d.words,...(d.phrases||[])].map(({term,ja,example,translation})=>({term,ja,example,translation}))));
  }catch{}});
  // Always perform the insertion in the destination's own initialized database.

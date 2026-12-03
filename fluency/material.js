@@ -24,7 +24,11 @@ export const scenarios=[
  ['Daily life','Your train was canceled. How will you get here?','What time should I expect you?','移動手段と到着予定を伝える'],
  ['Accounting','The invoice total looks higher than expected. Can you check it?','What document would help you confirm the amount?','差額の確認に必要な資料を依頼する'],
  ['Audit','Why do you need a copy of the signed agreement?','When do you need it, and how should I send it?','証拠が必要な理由・期限・送付方法を説明する'],
- ['Business','We may miss the delivery date. What do you suggest?','How will you keep the client informed?','対応案と次回連絡を約束する']
+ ['Business','We may miss the delivery date. What do you suggest?','How will you keep the client informed?','対応案と次回連絡を約束する'],
+ ['Client email','The attachment contains an earlier version. What do you need from us?','How should we label the revised file?','依頼メールで対象資料と期限を明確にする','Could you send the approved trial balance by noon on Friday? Please include the reporting date in the file name.'],
+ ['Financial analysis','Revenue rose but cash from operations fell. What would you examine first?','Which figures would help test your explanation?','売上と営業キャッシュフローの動きを比較する','I would compare receivables with revenue and check how long customers took to pay.'],
+ ['Team meeting','Two offices are testing the same transactions. How should we divide the work?','When will you confirm who owns each item?','会議で担当の重複を解消する','I will map each sample to one office and circulate the revised list after this meeting.'],
+ ['Presentation','You have one minute to explain the change in gross margin. Where will you start?','What would you show on the next slide?','結論を先に述べて財務分析を説明する','Gross margin fell by two percentage points. On the next slide I will separate changes in prices from changes in product mix.']
 ];
 export const stories={
  A1:["A first morning","Mina starts work at nine. She has a small bag and a notebook. A man at the front desk asks her name. He gives her a card and shows her the lift. On the third floor, her team is waiting. Mina puts her bag down. She writes the names of her new colleagues in her notebook. At lunch she can greet them by name.","Why does Mina use her notebook?","She writes down names so she can greet her colleagues."],
