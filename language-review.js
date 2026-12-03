@@ -1,5 +1,9 @@
 (async()=>{
  const cpa=read('uscpa-wordlab-v1'), english=read('english-lab-2026-11-v1'), fluency=read('fluency-lab-v1');
+ $('reason').addEventListener('change',()=>{
+ const text=$('sentence').value.toLowerCase();
+ $('destination').value=$('reason').value==='単語'?((cpa?.words||[]).some(w=>w.term&&text.includes(w.term.toLowerCase()))?'cpa':'english'):'fluency';
+ });
  const byTerm=new Map(),lines=[];
  for(const [name,data,path] of [['USCPA',cpa,'./'],['ENGLISH',english,'./english-lab/']]){
  if(!data){lines.push(name+'　未取得');continue}

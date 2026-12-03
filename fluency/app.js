@@ -40,7 +40,7 @@ function due(){return Object.entries(state.review).filter(([,x])=>x.due<=Date.no
 const measuredLabels={reading:'読解',listening:'聴解',writing:'指定英作文',grammar:'文法'};
 const todayMeasurement=()=>state.measurements.find(r=>r.day===localDay());
 
-const scoreSources={official:'公式スコア',mock:'模試の換算点',self:'自己申告・過去のスコア'};
+const scoreSources={official:'公式スコア',mock:'模試の換算点（参考推定）',self:'自己申告・過去のスコア'};
 const pct=r=>Math.round(100*sum(r.results.map(x=>x.score))/r.results.length);
 let analysisLevel=state.level,analysisPeriod=28;
 const rankFor=l=>proficiency(skillStats(state.measurements,l),l);
