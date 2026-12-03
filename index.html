@@ -932,5 +932,5 @@ if(!restoreStudySession())restart();render(false);setInterval(reviewTick,1000);w
 window.LearningSyncAdapter=window.makeLearningSyncAdapter('uscpa',STORAGE_KEY,()=>db,[RETENTION_KEY,STUDY_SESSION_KEY,STUDY_CONTEXTS_KEY,SPEECH_RATE_KEY],v=>v&&Array.isArray(v.words)&&v.words.length>0&&v.words.every(w=>w&&typeof w.id==='string'&&typeof w.term==='string')&&v.progress&&typeof v.progress==='object'&&!Array.isArray(v.progress));
 import('./cloud-sync.mjs').catch(e=>console.warn('Cloud Sync preview unavailable',e));
 </script>
-<script src="bridge.js"></script></body>
+<script src="bridge.js"></script><script data-target="cpa" src="./hub-inbox.js"></script><script>function openLinkedTerm(){const term=new URLSearchParams(location.hash.slice(1)).get('term');if(term){tab='library';activeSubject='ALL';filter='all';search=term;render()}}window.addEventListener('hashchange',openLinkedTerm);openLinkedTerm();</script></body>
 </html>
