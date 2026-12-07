@@ -1,7 +1,7 @@
 name: USCPA sync recovery tests
 on:
   push:
-    branches: ['fix/uscpa-sync-recovery']
+    branches: ['fix/uscpa-sync-recovery', 'fix/uscpa-review-sync']
   pull_request:
     paths:
       - 'cloud-sync.mjs'
