@@ -268,7 +268,7 @@ async function applyPending(automatic=false){
  // Prevent any new input during the short asynchronous dictionary/storage update.
  unlock=lockForImport();
  window.__learningSyncReloading=true;
- try{await adapter.apply(target);await idb(k+':baseline',{revision:p.revision,value:p.remote},true);await idb(k+':active',true,true);}catch(err){try{await adapter.restore(raw);await idb(k+':baseline',prior??null,true);}catch{}window.__learningSyncReloading=false;throw err;}
+ try{await adapter.apply(withDeviceSession(adapter.scope,target,adapter.read()));await idb(k+':baseline',{revision:p.revision,value:p.remote},true);await idb(k+':active',true,true);}catch(err){try{await adapter.restore(raw);await idb(k+':baseline',prior??null,true);}catch{}window.__learningSyncReloading=false;throw err;}
  pending=null;
  message('同期済み：クラウドの変更を反映しました。');
  location.reload();
