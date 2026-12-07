@@ -1,0 +1,20 @@
+name: USCPA sync recovery tests
+on:
+  push:
+    branches: ['fix/uscpa-sync-recovery']
+  pull_request:
+    paths:
+      - 'cloud-sync.mjs'
+      - 'sync-merge.mjs'
+      - 'sw.js'
+      - 'tests/uscpa-sync-recovery.test.mjs'
+      - '.github/workflows/uscpa-sync-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check cloud-sync.mjs && node --check sync-merge.mjs && node --check sw.js
+      - run: node --test tests/uscpa-sync-recovery.test.mjs
