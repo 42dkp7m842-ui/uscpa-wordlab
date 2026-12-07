@@ -1,4 +1,4 @@
-export function mergeLearning(base, local, remote) {
+export function mergeLearning(base, local, remote, preference = 'local') {
   const missing = Symbol("missing"), conflicts = [];
   const obj = x => x !== missing && x !== null && typeof x === "object" && !Array.isArray(x);
   const own = (x,k) => obj(x) && Object.prototype.hasOwnProperty.call(x,k) ? x[k] : missing;
@@ -31,7 +31,21 @@ export function mergeLearning(base, local, remote) {
       return b.concat(left,right);
     }
     conflicts.push(path.join(".")||"(root)");
-    return l;
+    return preference==='remote'?r:l;
   };
   return {value:recurse(base,local,remote,[]),conflicts};
+}
+
+// Study queue and cursor describe a device's current UI, not its learning history.
+const sessionKeys = ['uscpa-wordlab-study-session-v2','uscpa-wordlab-study-contexts-v3'];
+export function projectForSync(scope, value) {
+  if(scope!=='uscpa'||!value?.extras)return value;
+  const extras={...value.extras};for(const k of sessionKeys)delete extras[k];
+  return {...value,extras};
+}
+export function withDeviceSession(scope, target, current) {
+  if(scope!=='uscpa')return target;
+  const value=projectForSync(scope,target),extras={...value.extras};
+  for(const k of sessionKeys)if(Object.prototype.hasOwnProperty.call(current.extras,k))extras[k]=current.extras[k];
+  return {...value,extras};
 }
