@@ -1,4 +1,4 @@
-import {mergeLearning} from './sync-merge.mjs';
+import {mergeLearning,projectForSync,withDeviceSession} from './sync-merge.mjs';
 const firebaseConfig = {
  apiKey: 'AIzaSyAEsP_gIHzvL_IlalGgobI6PrMS-DHB__g',
  authDomain: 'learning-lab-sync.firebaseapp.com',
@@ -42,6 +42,9 @@ const connect=button('接続・ログイン',login);
 const syncButton=button('同期を開始／今すぐ同期',()=>{if(busy)return;pending=null;return sync(true);});
 const applyButton=button('クラウドの変更を取り込む',()=>applyPending(false));
 applyButton.hidden=true;
+const preferLocal=button('競合部分はこの端末を優先',()=>resolveConflict('local'));
+const preferCloud=button('競合部分はクラウドを優先',()=>resolveConflict('remote'));
+preferLocal.hidden=preferCloud.hidden=true;
 const backupButton=button('端末バックアップを保存',downloadBackup);
 const restoreInput=add('input');restoreInput.type='file';restoreInput.accept='.json,application/json';restoreInput.setAttribute('aria-label','端末バックアップのファイル');
 button('選択したバックアップを復元',restoreBackup);
@@ -113,14 +116,14 @@ const enc=new TextEncoder();
 const bytes=x=>enc.encode(JSON.stringify(x)).length;
 status.setAttribute('role','status');
 status.setAttribute('aria-live','polite');
-const message=s=>{status.textContent=s;applyButton.hidden=!(pending&&['initial','apply'].includes(pending.type));};
+const message=s=>{status.textContent=s;applyButton.hidden=!(pending&&['initial','apply'].includes(pending.type));preferLocal.hidden=preferCloud.hidden=!(adapter.scope==='uscpa'&&pending?.type==='conflict');};
 const canonical=x=>x===undefined?'~undefined':Array.isArray(x)?'['+x.map(canonical).join(',')+']':x!==null&&typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}':JSON.stringify(x);
 const same=(a,b)=>canonical(a)===canonical(b);
 let retryAfter = 0;
 let lastCheckedLocal=null;
 function showError(e){
  if(e?.code === 'resource-exhausted') retryAfter = Date.now() + 60 * 60 * 1000;
-message('同期停止・端末保存は継続：'+(e?.code==='resource-exhausted'?'無料枠または通信上限に達した可能性があります。':(e?.message||String(e))));}
+message('同期停止・端末保存は継続：'+(e?.code==='resource-exhausted'?'無料枠または通信上限に達した可能性があります。':e?.code==='permission-denied'?'Firebaseアクセス権限を確認してください。':(e?.message||String(e)))+(e?.code?' ['+e.code+']':''));}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('learning-sync-preview-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('private');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function idb(key,value,write=false){const db=await openDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('private',write?'readwrite':'readonly');const st=tx.objectStore('private');const req=write?st.put(value,key):st.get(key);let result;req.onsuccess=()=>{result=req.result;};tx.oncomplete=()=>resolve(result);tx.onabort=tx.onerror=()=>reject(tx.error||req.error);});}finally{db.close();}}
 const key=()=>namespace+':'+adapter.scope;
@@ -151,7 +154,7 @@ async function restoreConnection(){
  try{const c=await idb('firebase-public-config');if(c?.projectId!==firebaseConfig.projectId)return;if(!navigator.onLine)return;await initFirebase(firebaseConfig);if(auth.currentUser?.uid===ownerUid){loginFields(true);user=auth.currentUser;namespace=config.projectId+':'+user.uid;active=!!(await idb(key()+':active'));message(active?'接続済み：端末内保存を優先します。':'ログイン済み：同期開始待ち');if(active)sync(false).catch(showError);}}catch(e){showError(e);}
 }
 function readLocal(){
- const data=adapter.read();
+ const data=projectForSync(adapter.scope,adapter.read());
  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('端末データを読み取れません。');
  const size=bytes(data);
  usage.textContent='このアプリの同期対象：約 '+(size/1024).toFixed(1)+' KiB（全体のDB容量・インデックスは含まない）';
@@ -161,7 +164,9 @@ function readLocal(){
  return JSON.parse(JSON.stringify(data));
 }
 async function sync(manual=false){
- if(busy||!user||!navigator.onLine||window.__learningSyncReloading)return;
+ if(busy||window.__learningSyncReloading)return;
+ if(!user){if(manual)message('先に接続・ログインしてください。');return;}
+ if(!navigator.onLine){if(manual)message('オフラインです。接続後に再度同期してください。');return;}
  if(pending&&pending.type!=='apply')return;
  if(!manual&&(!active||Date.now()<retryAfter))return;
  if(!manual&&Date.now()-lastRun<30000)return;
@@ -192,9 +197,11 @@ async function sync(manual=false){
    }
    if(!adapter.validate(local))throw Error('端末データ形式が一致しません。');
    if(remote===null&&base)throw Error('クラウドに以前の記録がありません。自動上書きを停止しました。');
-   if(remote!==null&&!base&&!same(local,remote))return {type:'initial',remote,revision:rev,local};
-   const merged=remote===null?{value:local,conflicts:[]}:mergeLearning(base?.value??remote,local,remote);
-   if(merged.conflicts.length)return {type:'conflict',remote,revision:rev,local,conflicts:merged.conflicts};
+   const projectedRemote=remote===null?null:projectForSync(adapter.scope,remote);
+   const projectedBase=base?projectForSync(adapter.scope,base.value):projectedRemote;
+   if(remote!==null&&!base&&!same(local,projectedRemote))return {type:'initial',remote,revision:rev,local,value:projectedRemote};
+   const merged=remote===null?{value:local,conflicts:[]}:mergeLearning(projectedBase,local,projectedRemote);
+   if(merged.conflicts.length)return {type:'conflict',remote,revision:rev,local,base:projectedBase,conflicts:merged.conflicts};
    if(!same(merged.value,local))return {type:'apply',remote,revision:rev,local,value:merged.value};
    if(remote!==null&&same(remote,local))return {type:'done',revision:rev,value:local};
    if(!manual&&!active)throw Error('初回同期の承認が必要です。');
@@ -244,8 +251,10 @@ async function applyPending(automatic=false){
  const raw=adapter.backup();
  await idb(k+':before-apply:'+Date.now(),raw,true);
  if(!same(readLocal(),p.local)){pending=null;lastRun=0;message('端末の更新を検出。次の同期で再確認します。');return;}
- const target=p.value??p.remote;
+ const target=withDeviceSession(adapter.scope,p.value??p.remote,adapter.read());
  if(!adapter.validate(target))throw Error('データ形式の不一致');
+ // Do not apply a stale cloud revision after a concurrent update.
+ if(adapter.scope==='uscpa'){const header=await sdk.getDocFromServer(sdk.doc(firestore,'users',user.uid,'learningApps',adapter.scope));if(!header.exists()||header.data().revision!==p.revision){pending=null;lastRun=0;message('クラウドが更新されました。再度同期してください。');return;}}
  // Preserve the exact cloud baseline; merged local differences can be sent on the next sync.
  const prior=await idb(k+':baseline');
  // Pause auto sync while two separate storage systems are updated.
@@ -264,6 +273,15 @@ async function applyPending(automatic=false){
  message('同期済み：クラウドの変更を反映しました。');
  location.reload();
  }catch(err){window.__learningSyncReloading=false;active=false;await idb(k+':active',false,true).catch(()=>{});throw err;}finally{if(!window.__learningSyncReloading)unlock();busy=false;}
+}
+async function resolveConflict(preference){
+ if(adapter.scope!=='uscpa'||busy||!user||pending?.type!=='conflict')return;
+ const p=pending;const local=readLocal();if(!same(local,p.local)){pending=null;lastRun=0;message('端末データが変わりました。再同期してください。');return;}
+ const chosen=mergeLearning(p.base,local,projectForSync(adapter.scope,p.remote),preference).value;
+ if(!adapter.validate(chosen))throw Error('競合解決後のデータ形式が不正です。');
+ if(!confirm('競合箇所だけ'+(preference==='local'?'この端末':'クラウド')+'を優先し、競合しない単語・学習履歴は両方保持します。変更前の両方のデータを保存します。続行しますか？'))return;
+ busy=true;try{await idb(key()+':conflict-backup:'+Date.now(),{local:adapter.backup(),remote:p.remote,base:p.base},true);}finally{busy=false;}
+ pending={...p,type:'apply',value:chosen};await applyPending(false);
 }
 async function restoreBackup(){
  if(busy)throw Error('同期処理中です。');
