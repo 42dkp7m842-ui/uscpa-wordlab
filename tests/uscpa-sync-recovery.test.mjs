@@ -27,3 +27,35 @@ test('explicit conflict choice preserves nonconflicting data',()=>{
  }
 });
 test('other apps unaffected',()=>{for(const scope of ['english','fluency','theory']){const a=data(1);assert.strictEqual(projectForSync(scope,a),a);assert.strictEqual(withDeviceSession(scope,a,data(2)),a);}});
+
+const event=(at,rating)=>({at,rating,mode:'all',direction:'en-ja',interval:1});
+const review=(at,rating,log,extra={})=>({updated:at,last:rating,reps:rating==='good'?1:0,interval:at/1000,due:at+60000,fsrs:{s:at/1000,d:5,reviewedAt:at},fsrsLog:log,...extra});
+const wrapReview=p=>({state:{words:[],progress:{w:p}},extras:{}});
+test('concurrent reviews retain both events and the latest complete FSRS schedule',()=>{
+ const a=event(1000,'good'),b=event(2000,'again'),c=event(3000,'hard');
+ const base=review(1000,'good',[a]),local=review(2000,'again',[a,b],{againCount:1,missDates:[2000]}),remote=review(3000,'hard',[a,c],{hardCount:1,missDates:[3000]});
+ const m=mergeLearning(wrapReview(base),wrapReview(local),wrapReview(remote),'local','uscpa');
+ assert.deepEqual(m.conflicts,[]);assert.equal(m.reviewMerges.length,1);
+ const p=m.value.state.progress.w;
+ for(const k of ['updated','last','reps','interval','due','fsrs'])assert.deepEqual(p[k],remote[k]);
+ assert.deepEqual(p.fsrsLog,[a,b,c]);assert.deepEqual(p.missDates,[2000,3000]);assert.equal(p.againCount,1);assert.equal(p.hardCount,1);
+ const retry=mergeLearning(wrapReview(remote),m.value,wrapReview(remote),'local','uscpa');assert.deepEqual(retry.value,m.value);
+ const reversed=mergeLearning(wrapReview(base),wrapReview(remote),wrapReview(local),'local','uscpa');assert.deepEqual(reversed.value,m.value);
+});
+test('concurrent misses of same rating add independently without duplicating shared history',()=>{
+ const a=event(1000,'again'),b=event(2000,'again'),c=event(3000,'again');
+ const base=review(1000,'again',[a],{againCount:1}),l=review(2000,'again',[a,b],{againCount:2}),r=review(3000,'again',[a,c],{againCount:2});
+ const p=mergeLearning(wrapReview(base),wrapReview(l),wrapReview(r),'local','uscpa').value.state.progress.w;
+ assert.equal(p.againCount,3);assert.deepEqual(p.fsrsLog,[a,b,c]);
+});
+test('ambiguous same-time review remains a manual whole-record conflict',()=>{
+ const a=event(1000,'good'),b=event(2000,'again'),c=event(2000,'hard');
+ const base=review(1000,'good',[a]),l=review(2000,'again',[a,b]),r=review(2000,'hard',[a,c]);
+ const m=mergeLearning(wrapReview(base),wrapReview(l),wrapReview(r),'remote','uscpa');
+ assert.deepEqual(m.conflicts,['state.progress.w']);assert.deepEqual(m.value.state.progress.w,r);
+});
+test('other scopes still report same-word review conflicts',()=>{
+ const a=event(1000,'good'),b=event(2000,'again'),c=event(3000,'hard');
+ const m=mergeLearning(wrapReview(review(1000,'good',[a])),wrapReview(review(2000,'again',[a,b])),wrapReview(review(3000,'hard',[a,c])),'local','english');
+ assert.ok(m.conflicts.length>0);assert.deepEqual(m.reviewMerges,[]);
+});
