@@ -200,9 +200,9 @@ async function sync(manual=false){
    const projectedRemote=remote===null?null:projectForSync(adapter.scope,remote);
    const projectedBase=base?projectForSync(adapter.scope,base.value):projectedRemote;
    if(remote!==null&&!base&&!same(local,projectedRemote))return {type:'initial',remote,revision:rev,local,value:projectedRemote};
-   const merged=remote===null?{value:local,conflicts:[]}:mergeLearning(projectedBase,local,projectedRemote);
+   const merged=remote===null?{value:local,conflicts:[]}:mergeLearning(projectedBase,local,projectedRemote,'local',adapter.scope);
    if(merged.conflicts.length)return {type:'conflict',remote,revision:rev,local,base:projectedBase,conflicts:merged.conflicts};
-   if(!same(merged.value,local))return {type:'apply',remote,revision:rev,local,value:merged.value};
+   if(!same(merged.value,local)||merged.reviewMerges?.length&&!same(merged.value,projectedRemote))return {type:'apply',remote,revision:rev,local,value:merged.value,reviewMerges:merged.reviewMerges};
    if(remote!==null&&same(remote,local))return {type:'done',revision:rev,value:local};
    if(!manual&&!active)throw Error('初回同期の承認が必要です。');
    const pieces=split(local);if(pieces.length>40)throw Error('分割数が上限を超えました。');
@@ -228,7 +228,7 @@ async function sync(manual=false){
      return await applyPending(true);
    }
    root.open=true;
-   if(result.type==='conflict')message('同時変更を検出。双方を保持し同期を停止：'+result.conflicts.slice(0,6).join(', ')+'。バックアップを保存し、手動で確認してください。');
+   if(result.type==='conflict')message(adapter.scope==='uscpa'?'同時変更を検出しました（'+result.conflicts.length+'箇所）。両方のデータは保持しています。バックアップを保存し、競合箇所だけ優先する端末を選んでください。':'同時変更を検出。双方を保持し同期を停止：'+result.conflicts.slice(0,6).join(', ')+'。バックアップを保存し、手動で確認してください。');
    else message(result.type==='initial'?'別端末のデータがあります。バックアップ後に取り込むか確認してください。':'クラウドに更新があります。学習・入力の区切りで自動反映します。');
  }
  }finally{busy=false;}
@@ -250,6 +250,7 @@ async function applyPending(automatic=false){
  try{
  const raw=adapter.backup();
  await idb(k+':before-apply:'+Date.now(),raw,true);
+ if(adapter.scope==='uscpa'&&p.reviewMerges?.length)await idb(k+':review-merge-backup:'+Date.now(),{local:raw,remote:p.remote},true);
  if(!same(readLocal(),p.local)){pending=null;lastRun=0;message('端末の更新を検出。次の同期で再確認します。');return;}
  const target=withDeviceSession(adapter.scope,p.value??p.remote,adapter.read());
  if(!adapter.validate(target))throw Error('データ形式の不一致');
@@ -277,7 +278,7 @@ async function applyPending(automatic=false){
 async function resolveConflict(preference){
  if(adapter.scope!=='uscpa'||busy||!user||pending?.type!=='conflict')return;
  const p=pending;const local=readLocal();if(!same(local,p.local)){pending=null;lastRun=0;message('端末データが変わりました。再同期してください。');return;}
- const chosen=mergeLearning(p.base,local,projectForSync(adapter.scope,p.remote),preference).value;
+ const chosen=mergeLearning(p.base,local,projectForSync(adapter.scope,p.remote),preference,adapter.scope).value;
  if(!adapter.validate(chosen))throw Error('競合解決後のデータ形式が不正です。');
  if(!confirm('競合箇所だけ'+(preference==='local'?'この端末':'クラウド')+'を優先し、競合しない単語・学習履歴は両方保持します。変更前の両方のデータを保存します。続行しますか？'))return;
  busy=true;try{await idb(key()+':conflict-backup:'+Date.now(),{local:adapter.backup(),remote:p.remote,base:p.base},true);}finally{busy=false;}
