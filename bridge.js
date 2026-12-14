@@ -89,7 +89,7 @@ html[data-el-theme=light] .el-theme-options button[aria-pressed=true]{background
    document.documentElement.dataset.elTheme=mode;
    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#091321':'#F1F4F7');
    paintThemeButton(toggle,dark);
-   chooser.hidden=page!=='home';
+   chooser.hidden=false;
   }
   toggle.addEventListener('click',()=>{data.displayTheme=resolved()==='dark'?'light':'dark';save();apply()});
   chooser.append(toggle);

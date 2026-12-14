@@ -21,7 +21,8 @@ const sum=a=>a.reduce((s,v)=>s+v,0);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{note('端末に保存できません。画面を閉じる前にバックアップしてください。')}}
 let timer;
 function note(s){$('#notice').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#notice').textContent='',6000)}
-const tabs={home:'今日',map:'教材',review:'復習',insight:'分析',tools:'設定・連携'};
+const tabs={home:'今日',map:'教材',review:'復習',insight:'分析',tools:'設定'};
+const navPaths={home:'M3 11l9-8 9 8M5 10v11h5v-7h4v7h5V10',map:'M4 5h7v14H4zM13 5h7v14h-7',review:'M4 10a8 8 0 1 1 2 8M4 4v6h6',insight:'M4 19h16M6 15v-4M12 15V6M18 15V9',tools:'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v6H4zM14 15h6v6h-6z'};
 let page='home';
 const studio=createStudio({state,all,esc,save,draw,note,open:()=>{page='studio';draw()}});
 const SUN="<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg>",MOON="<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20.9 13.4A9 9 0 0 1 10.6 3.1 9 9 0 1 0 20.9 13.4Z\"/></svg>";
@@ -32,9 +33,45 @@ $('#theme-toggle').addEventListener('click',()=>{state.theme=resolvedDark()?'lig
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',syncThemeColor);
 function draw(){syncThemeColor();document.body.dataset.page=page;
  document.documentElement.dataset.theme=state.theme;
- $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>btn('page',v,k).replace('<button','<button aria-current="'+(page===k)+'"')).join('');
+ $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>'<button type="button" data-a="page" data-v="'+k+'" aria-current="'+(page===k||(page==='study'&&k==='home')||(page==='studio'&&k==='map'))+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+navPaths[k]+'"/></svg><span>'+v+'</span></button>').join('');
  view.innerHTML=({home,map,review,insight,tools,study,studio:studio.render}[page])();
+ arrangeFluencyView();
 }
+
+const flOpen=new Set();
+function flFold(node,key,label){
+ if(!node)return;
+ const d=document.createElement('details');d.className='fl-fold';d.open=flOpen.has(key);d.dataset.section=key;
+ const s=document.createElement('summary');s.textContent=label;d.append(s);node.before(d);d.append(node);
+ d.addEventListener('toggle',()=>{if(d.isConnected){if(d.open)flOpen.add(key);else flOpen.delete(key)}});
+ return d;
+}
+function arrangeFluencyView(){
+ const sections=[...view.children].filter(n=>n.tagName==='SECTION');
+ if(page==='home'){
+  const resume=sections.find(n=>n.querySelector('[data-a=resume]')),check=sections.find(n=>n.classList.contains('dailycheck')),training=sections.find(n=>n.querySelector('[data-a=daily]')),skills=sections.find(n=>n.querySelector('.skillstudio')),studioCard=sections.find(n=>n.querySelector('.studio-entry')),mission=sections.find(n=>n.classList.contains('mission')),activity=sections.find(n=>n.classList.contains('activity'));
+  for(const n of [resume,check,training,skills,studioCard,mission,activity])if(n)view.append(n);
+  training?.classList.add('fl-training');if(mission)mission.classList.add('fl-compact-mission');
+ }else if(page==='map'){
+  const grammar=sections.find(n=>n.querySelector('button[data-a=unit]'));
+  if(grammar){grammar.classList.add('fl-grammar');const headings=[...grammar.querySelectorAll(':scope > h3')];for(const heading of headings){
+   const grid=heading.nextElementSibling;if(!grid?.classList.contains('grid'))continue;
+   const d=document.createElement('details');d.className='fl-level';d.open=heading.textContent===state.level||flOpen.has('level-'+heading.textContent);const s=document.createElement('summary');s.textContent=heading.textContent+' ・ '+grid.querySelectorAll('button').length+'単元';d.append(s);heading.before(d);d.append(grid);const hr=d.nextElementSibling===heading?heading.nextElementSibling:null;heading.remove();if(hr?.tagName==='HR')hr.remove();
+   const key='level-'+s.textContent.split(' ・ ')[0];d.addEventListener('toggle',()=>{if(d.isConnected){if(d.open)flOpen.add(key);else flOpen.delete(key)}});
+  }}
+  flFold(sections.find(n=>n.querySelector('button[data-a=mode]')),'map-skill','目的別の練習');
+  // Registered vocabulary remains reachable with all original input controls.
+  const last=sections.at(-1);if(last&&last!==grammar)flFold(last,'map-word','登録語で練習');
+ }else if(page==='tools'){
+  flFold(sections.find(n=>n.querySelector('#import')),'tools-ai','AI教材を追加');
+  flFold(sections.find(n=>n.querySelector('#restore')),'tools-backup','バックアップ・復元');
+ }else if(page==='insight'){
+  // Detailed histories and existing chart content remain unchanged.
+  const history=sections.find(n=>n.querySelector('summary')?.textContent.startsWith('日別の測定履歴'));
+  if(history)history.classList.add('fl-history');
+ }
+}
+
 function due(){return Object.entries(state.review).filter(([,x])=>x.due<=Date.now()).sort((a,b)=>a[1].due-b[1].due)}
 
 const measuredLabels={reading:'読解',listening:'聴解',writing:'指定英作文',grammar:'文法'};
@@ -56,8 +93,8 @@ function dashboard(){
  const rank=rankFor(state.level),latest=latestMeasurement(state.measurements,state.level),today=todayMeasurement(),toeic=recentToeic();
  const week=weekActivity(state.log.concat(studio.records()),state.measurements),active=week.filter(x=>x.active).length;
  const goal=800;
- return '<section class="mission"><div class="mission-top"><span class="mission-kicker">THE ENGLISH PROJECT</span><span class="mission-date">'+esc(localDay().replace(/-/g,'.'))+'</span></div><div class="mission-heading">Fluency is built<br>one day at a time.</div><p class="mission-sub">TOEIC 800 · USCPA · BUSINESS ENGLISH</p><div class="mission-metrics"><div><small>LEARNING RANK</small><strong>'+esc(rank.code.includes('測定中')?'—':rank.code)+'</strong><span>'+esc(rank.name)+'</span></div><div><small>TOEIC L&amp;R 記録</small><strong>'+(toeic?toeic.total:'—')+'<small class="mission-unit"> / '+goal+'</small></strong><span>'+esc(scoreCaption(toeic))+'</span></div></div>'+(toeic?'<progress max="800" value="'+Math.min(toeic.total,800)+'" aria-label="TOEIC800点目標"></progress>':'')+'</section>'+
- '<section class="activity"><div class="activity-head"><div><div class="eyebrow">CONSISTENCY</div><h2>積み重ねる、7日間。</h2></div><div class="activity-count"><strong>'+active+'</strong><span> / 7日</span></div></div><div class="weekstrip">'+week.map(d=>'<div class="weekday '+(d.today?'istoday':'')+'"><small>'+d.label+'</small><span class="daymark '+(d.active?'isactive':'')+'" aria-label="'+esc(d.day+(d.active?' 学習記録あり':' 学習記録なし'))+'">'+(d.active?'✓':'·')+'</span></div>').join('')+'</div><p class="minor">FLUENCY LABの回答・測定記録がある日を表示。</p></section>'+
+ return '<section class="mission"><div class="mission-top"><span class="mission-kicker">THE ENGLISH PROJECT</span><span class="mission-date">'+esc(localDay().replace(/-/g,'.'))+'</span></div><div class="mission-heading">英語力の現在地</div><p class="mission-sub">TOEIC 800 · USCPA · BUSINESS ENGLISH</p><div class="mission-metrics"><div><small>LEARNING RANK</small><strong>'+esc(rank.code.includes('測定中')?'—':rank.code)+'</strong><span>'+esc(rank.name)+'</span></div><div><small>TOEIC L&amp;R 記録</small><strong>'+(toeic?toeic.total:'—')+'<small class="mission-unit"> / '+goal+'</small></strong><span>'+esc(scoreCaption(toeic))+'</span></div></div>'+(toeic?'<progress max="800" value="'+Math.min(toeic.total,800)+'" aria-label="TOEIC800点目標"></progress>':'')+'</section>'+
+ '<section class="activity"><div class="activity-head"><div><div class="eyebrow">CONSISTENCY</div><h2>直近7日の学習</h2></div><div class="activity-count"><strong>'+active+'</strong><span> / 7日</span></div></div><div class="weekstrip">'+week.map(d=>'<div class="weekday '+(d.today?'istoday':'')+'"><small>'+d.label+'</small><span class="daymark '+(d.active?'isactive':'')+'" aria-label="'+esc(d.day+(d.active?' 学習記録あり':' 学習記録なし'))+'">'+(d.active?'✓':'·')+'</span></div>').join('')+'</div><p class="minor">FLUENCY LABの回答・測定記録がある日を表示。</p></section>'+
  '<section class="dailycheck"><div class="section-index">01 <span>DAILY CHECK</span></div><div class="todaystatus"><div><b>今日の実力チェック</b><small>'+(latest?'最新 '+esc(latest.day)+' · '+state.level:'最初の測定から始めよう')+'</small></div><strong>'+(latest?pct(latest)+'%':'—')+'</strong></div><p class="minor">'+esc(rank.next)+' ランクは反復課題の習熟度です。</p>'+(today?'<p class="done">✓ 今日のチェック完了 · '+esc(today.level)+'</p>':btn('measure','実力チェックを始める · 8問','',true))+'<div class="row">'+btn('page','詳しい分析・TOEIC記録','insight')+'</div></section>';
 }
 function rankPanel(level){
@@ -80,8 +117,8 @@ function toeicPanel(){
  const r=recentToeic(),level=r?toeicCefr(r.l,r.r):null,goal=800;
  return block('<div class="eyebrow">TOEIC L&R · EXTERNAL BENCHMARK</div>'+title('TOEICスコアと目標')+'<div class="scorehead"><div><small>'+esc(scoreCaption(r))+'</small><div class="bigscore">'+(r?r.total+'<small>点</small>':'—')+'</div></div><div class="scoreaside"><small>目標</small><strong>'+goal+'点</strong><small>'+(r?(r.total>=goal?'目標到達':'あと '+(goal-r.total)+'点'):'記録を追加')+'</small></div></div>'+(r?'<progress max="800" value="'+Math.min(r.total,800)+'" aria-label="800点目標"></progress>':'')+'<p><b>CEFR目安：</b>'+ (level?esc(level)+(r.source==='official'?'（L/R各最低点による）':'（登録値の参考判定）'):'L/R別スコア未登録・判定不可')+'</p><p class="minor">8問の反復ミニチェックからTOEIC相当点を自動推定することはできません。公式・模試の換算点・自己申告を区別して記録します。公式対照表は各技能の最低点が基準です。</p><details class="box"><summary>スコアを登録・更新</summary><label>受験日・記録日<input id="toeicDate" type="date" value="'+localDay()+'" max="'+localDay()+'"></label><label>記録区分<select id="toeicSource">'+options(Object.entries(scoreSources),'official')+'</select></label><label>合計（L/R別が不明な場合のみでも可）<input id="toeicTotal" type="number" min="10" max="990" step="5" placeholder="例：400"></label><div class="scoreinputs"><label>Listening<input id="toeicL" type="number" min="5" max="495" step="5" placeholder="5–495"></label><label>Reading<input id="toeicR" type="number" min="5" max="495" step="5" placeholder="5–495"></label></div>'+btn('toeicSave','スコアを保存','',true)+'</details><details><summary>スコア履歴</summary>'+(state.toeicScores.length?state.toeicScores.slice().sort((a,b)=>b.day.localeCompare(a.day)||(b.at||0)-(a.at||0)).slice(0,30).map(x=>'<div class="history"><div><b>'+esc(x.day)+'</b> <small>'+esc(scoreSources[x.source])+'</small></div><strong>'+x.total+'点</strong><small>'+(x.l==null?'L/R内訳なし':'L '+x.l+' / R '+x.r)+' '+btn('toeicDelete','削除',String(x.at))+'</small></div>').join(''):'<p>記録なし</p>')+'</details><details><summary>公式CEFR対照表（最低点の合計）</summary><div class="ranktable"><div><b>CEFR</b><b>L</b><b>R</b><b>合計</b></div>'+cefrRef.map(([c,name,l,rr])=>'<div><span>'+c+' <small>'+name+'</small></span><span>'+l+'</span><span>'+rr+'</span><b>'+(l+rr)+'</b></div>').join('')+'</div><p class="minor">合計だけでなく両技能の最低点を満たす必要があります。TOEIC L&Rは発話・作文を測定しません。</p><a href="https://www.iibc-global.org/toeic/official_data/toeic_cefr.html" target="_blank" rel="noopener noreferrer">IIBC公式対照表</a></details>');
 }
-function home(){const s=state.session;return (s?block(title('前回の続き',s.name+' · '+(s.i+1)+' / '+s.cards.length)+btn('resume','学習を再開','',true)):'')+dashboard()+block(studio.entry())+block('<div class="section-index">02 <span>TRAINING</span></div>'+title('今日の学習','読む・聞く・話す・書く練習を、時間と難易度に合わせて組み合わせます。')+'<div class="row"><label>学習時間　<select id="minutes">'+options([5,10,15,20,25,30].map(n=>[n,n+' 分']),state.minutes)+'</select></label><label>難易度　<select id="level">'+options(levels.map((l,i)=>[l,l+' · '+['基礎','日常','実務入門','応用'][i]]),state.level)+'</select></label></div>'+btn('daily','メニューを始める','',true))+block('<div class="section-index">03 <span>SKILL STUDIO</span></div>'+title('スキル別練習')+'<div class="grid skillstudio">'+['listening','reading','writing','speaking','grammar','business'].map(m=>btn('mode',m==='writing'?'指定英作文':modes[m][0],m)).join('')+btn('freewrite','自由英作文・添削')+'</div>')}
-function map(){return block(studio.entry())+block(title('Grammar Map','基礎から応用へ。文の形と意味の関係を、例文と練習で確認します。')+levels.map(l=>'<h3>'+l+'</h3><div class="grid">'+all().map((u,i)=>u[0]===l?btn('unit',u[1],i):'').join('')+'</div>').join('<hr>'))+block(title('目的別の練習')+'<div class="grid">'+Object.entries(modes).filter(([k])=>k!=='grammar').map(([k,v])=>btn('mode',v[0],k)).join('')+'</div>')+block(title('登録語で練習')+wordPanel())}
+function home(){const s=state.session;return (s?block(title('前回の続き',s.name+' · '+(s.i+1)+' / '+s.cards.length)+btn('resume','学習を再開','',true)):'')+dashboard()+block(studio.entry())+block('<div class="section-index">02 <span>TRAINING</span></div>'+title('今日のトレーニング','学習時間と難易度を選び、4技能と文法を練習。')+'<div class="row"><label>学習時間　<select id="minutes">'+options([5,10,15,20,25,30].map(n=>[n,n+' 分']),state.minutes)+'</select></label><label>難易度　<select id="level">'+options(levels.map((l,i)=>[l,l+' · '+['基礎','日常','実務入門','応用'][i]]),state.level)+'</select></label></div>'+btn('daily','メニューを始める','',true))+block('<div class="section-index">03 <span>SKILL STUDIO</span></div>'+title('スキル別練習')+'<div class="grid skillstudio">'+['listening','reading','writing','speaking','grammar','business'].map(m=>btn('mode',m==='writing'?'指定英作文':modes[m][0],m)).join('')+btn('freewrite','自由英作文・添削')+'</div>')}
+function map(){return block(studio.entry())+block(title('Grammar Map','レベル別の文法・例文・練習問題。')+levels.map(l=>'<h3>'+l+'</h3><div class="grid">'+all().map((u,i)=>u[0]===l?btn('unit',u[1],i):'').join('')+'</div>').join('<hr>'))+block(title('目的別の練習')+'<div class="grid">'+Object.entries(modes).filter(([k])=>k!=='grammar').map(([k,v])=>btn('mode',v[0],k)).join('')+'</div>')+block(title('登録語で練習')+wordPanel())}
 function vocab(){
  const words=[];
  for(const k of [GENERAL,CPA]){let d=JSON.parse(localStorage.getItem(k)||'null'),list=d?[...(d.words||[]),...(d.phrases||[])]:JSON.parse(sessionStorage.getItem('fluency-seed-'+k)||'[]');
