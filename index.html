@@ -321,7 +321,7 @@ function wordlabConsolidate(input,keys=null){
   for(const f of ['pos','general','accounting','business']){if(a[f]==null&&b[f]!=null)a[f]=b[f];else if(Array.isArray(a[f])&&Array.isArray(b[f]))a[f]=[...new Set([...a[f],...b[f]])];else if(b[f]!=null&&stable(a[f])!==stable(b[f]))append(a,'notes',[f+': '+(Array.isArray(b[f])?b[f].join(' / '):String(b[f]))])}
  }
  function mergeProgress(a,b,previous,source){
-  if(!valid(b)||valid(previous)&&stable(previous)===stable(b))return a;
+  if(!valid(b)||valid(previous)&&(stable(previous)===stable(b)||ts(b)<ts(previous)))return a;
   const prior=valid(a)?a:{},winner=ts(b)>ts(prior)||!valid(a)?b:prior,out={...b,...prior,...winner};
   const delta=diff(arr(b,'fsrsLog'),arr(previous,'fsrsLog')).map(e=>e&&typeof e==='object'?{...e,mergedFrom:e.mergedFrom||source}:e);
   const events=[...arr(prior,'fsrsLog'),...delta].sort((x,y)=>(Number(x?.at)||0)-(Number(y?.at)||0));if(events.length)out.fsrsLog=events.slice(-250);
@@ -336,12 +336,12 @@ function wordlabConsolidate(input,keys=null){
   if(!a||!b||a.id===b.id||wordlabDuplicateKey(a.term)!==wordlabDuplicateKey(b.term))return;
   const old=archive[b.id],bp=progress[b.id];mergeWord(a,b);const merged=mergeProgress(progress[a.id],bp,old?.progress,b.id);if(merged)progress[a.id]=merged;
   const savedWord=old?.word?JSON.parse(JSON.stringify(old.word)):JSON.parse(JSON.stringify(b));if(old?.word)mergeWord(savedWord,b);
-  archive[b.id]={targetId:a.id,word:savedWord,progress:bp??old?.progress??null};delete progress[b.id];cards.delete(b.id);redirects[b.id]=a.id;
+  archive[b.id]={targetId:a.id,word:savedWord,progress:valid(old?.progress)&&ts(old.progress)>ts(bp)?old.progress:(bp??old?.progress??null)};delete progress[b.id];cards.delete(b.id);redirects[b.id]=a.id;
  }
  for(const [id,old] of Object.entries(archive)){
   const target=resolve(id),a=cards.get(target),b=cards.get(id);
   if(a&&b)retire(a,b);
-  else if(a&&own(progress,id)&&old?.word&&wordlabDuplicateKey(a.term)===wordlabDuplicateKey(old.word.term)){const merged=mergeProgress(progress[a.id],progress[id],old.progress,id);if(merged)progress[a.id]=merged;archive[id]={...old,targetId:a.id,progress:progress[id]??old.progress};delete progress[id];redirects[id]=a.id}
+  else if(a&&own(progress,id)&&old?.word&&wordlabDuplicateKey(a.term)===wordlabDuplicateKey(old.word.term)){const merged=mergeProgress(progress[a.id],progress[id],old.progress,id);if(merged)progress[a.id]=merged;archive[id]={...old,targetId:a.id,progress:valid(old.progress)&&ts(old.progress)>ts(progress[id])?old.progress:(progress[id]??old.progress)};delete progress[id];redirects[id]=a.id}
  }
  if(keys!==null)for(const g of wordlabDuplicateGroups([...cards.values()])){if(!keys.includes(g.key))continue;const ranked=g.cards.slice().sort((a,b)=>Number(a.id.startsWith('custom-'))-Number(b.id.startsWith('custom-'))||(a.id<b.id?-1:a.id>b.id?1:0));for(const b of ranked.slice(1))retire(ranked[0],b)}
  for(const id of Object.keys(archive)){const target=resolve(id);if(target&&cards.has(target)&&target!==id){archive[id].targetId=target;redirects[id]=target}}
@@ -349,7 +349,7 @@ function wordlabConsolidate(input,keys=null){
  return {state,redirects};
 }
 function wordlabRemapSession(record,redirects){
- if(!record||!Array.isArray(record.items))return record;
+ if(!record||!Array.isArray(record.items)||!Object.keys(redirects).length)return record;
  const out={...record},seen=new Set(),items=[];let index=0;
  for(let i=0;i<record.items.length;i++){const old=record.items[i],id=Object.prototype.hasOwnProperty.call(redirects,old)?redirects[old]:old;if(seen.has(id))continue;seen.add(id);items.push(id);if(i<(Number(record.index)||0))index++}
  out.items=items;out.index=Math.min(index,items.length);out.flipped=!!record.flipped&&items[out.index]===(redirects[record.items[record.index]]||record.items[record.index]);
@@ -1109,6 +1109,7 @@ function mergeWordlabBackup(current,incoming){
   const k=canon(w.term),previous=byTerm.get(k);let targetId;
   if(previous){
    dupes++;targetId=previous.id;
+   for(const [key,value,base] of [['meanings',w.ja,previous.ja],['notes',w.note,previous.note],['examples',[w.example,w.translation].filter(Boolean).join('\n'),[previous.example,previous.translation].filter(Boolean).join('\n')],['sections',w.section,previous.section],['sources',w.source,previous.source]])if(typeof value==='string'&&value.trim()&&value!==base&&appendDetail(previous,key,value))detailsChanged++;
    for(const key of Object.keys(detailLabels))for(const value of values(w,key))if(appendDetail(previous,key,value))detailsChanged++;
    if(w.flagged&&!previous.flagged){previous.flagged=true;flagged++}
    const oldSubjects=getSubjects(previous),newSubjects=[...new Set([...oldSubjects,...getSubjects(w)])];
@@ -1121,6 +1122,15 @@ function mergeWordlabBackup(current,incoming){
    next.words.push(fresh);byTerm.set(k,fresh);ids.add(id);targetId=id;added++;
   }
   const from=incoming.progress[w.id];
+  if(previous&&Object.prototype.hasOwnProperty.call(next.duplicateArchive||{},w.id)){
+   if(from&&typeof from==='object'&&!Array.isArray(from)){
+    // Reconcile a retired ID through its recorded baseline rather than replacing the survivor's history.
+    next.progress[w.id]=JSON.parse(JSON.stringify(from));
+    const reconciled=wordlabConsolidate(next,null).state;
+    next.progress=reconciled.progress;next.duplicateArchive=reconciled.duplicateArchive;updated++;
+   }
+   return;
+  }
   if(from&&typeof from==='object'&&!Array.isArray(from)){
    const existing=next.progress[targetId];
    if(!existing||Number(from.updated||0)>Number(existing.updated||0)){next.progress[targetId]=JSON.parse(JSON.stringify(from));updated++}
