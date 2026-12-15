@@ -16,6 +16,18 @@ export function mergeLearning(base, local, remote, preference = 'local', scope =
     if(eq(l,r))return l;
     if(eq(b,l))return r;
     if(eq(b,r))return l;
+    // When a retired card is concurrently edited on another device, keep the edited
+    // source long enough for Word Lab's archive-aware reconciliation to fold it in.
+    if(scope==="uscpa"&&((path.length===4&&path[0]==="state"&&path[1]==="words"&&path[2]==="byId")||(path.length===3&&path[0]==="state"&&path[1]==="progress"))){
+      const id=path.at(-1);
+      const archived=(l===missing?local:r===missing?remote:null)?.state?.duplicateArchive;
+      const record=archived&&Object.prototype.hasOwnProperty.call(archived,id)?archived[id]:null;
+      const survivor=l===missing?r:r===missing?l:missing;
+      if(record?.targetId&&obj(survivor)&&record.targetId!==id){
+        const sourceState=l===missing?local.state:remote.state;
+        if(sourceState.words?.some(w=>w.id===record.targetId))return survivor;
+      }
+    }
     // Review scheduling fields belong to one review snapshot, never merge them field-by-field.
     if(scope==="uscpa"&&path.length===3&&path[0]==="state"&&path[1]==="progress"&&validSchedule(l)&&validSchedule(r)&&(obj(b)||b===missing)&&l.updated!==r.updated){
       const winner=l.updated>r.updated?l:r;
