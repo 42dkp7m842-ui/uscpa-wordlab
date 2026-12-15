@@ -302,7 +302,61 @@ function renderSubjectBar(){
 const navs = [['study','M4 5h7v14H4z M13 5h7v14h-7 M7 9h1 M16 9h1','学習'],['library','M4 4h4v16H4z M10 4h4v16h-4z M16 5l4-1 3 15-4 1z','単語帳'],['add','M12 5v14 M5 12h14 M4 3h16v18H4z','AI登録'],['progress','M4 19h16 M6 15v-4 M12 15V6 M18 15V9','進捗']];
 const $ = id => document.getElementById(id);
 const esc = str => String(str??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = s => String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+function wordlabDuplicateKey(x){return String(x||'').normalize('NFKC').toLowerCase().replace(/[‐‑–—]/g,'-').trim().replace(/\s+/g,' ')}
+function wordlabDuplicateGroups(words){
+ const m=new Map();for(const w of words){const k=wordlabDuplicateKey(w.term);if(!k)continue;if(!m.has(k))m.set(k,[]);m.get(k).push(w)}
+ return [...m].filter(([,a])=>a.length>1&&new Set(a.map(w=>w.id)).size===a.length).map(([key,cards])=>({key,cards}))
+}
+function wordlabConsolidate(input,keys=null){
+ const state=JSON.parse(JSON.stringify(input)),archive=Object.assign(Object.create(null),state.duplicateArchive||{}),progress=state.progress||{},redirects=Object.create(null),cards=new Map(state.words.map(w=>[w.id,w]));
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),t=v=>typeof v==='string'?v.trim():'',arr=(p,k)=>Array.isArray(p?.[k])?p[k]:[],vals=(w,k)=>arr(w,k).filter(v=>typeof v==='string'&&v.trim()),subs=w=>[...new Set((Array.isArray(w.subjects)&&w.subjects.length?w.subjects:[w.subject||'FAR']).filter(v=>['FAR','REG','AUD','TCP'].includes(v)))],num=(p,k)=>Number.isSafeInteger(p?.[k])&&p[k]>=0?p[k]:0,valid=p=>p&&typeof p==='object'&&!Array.isArray(p),ts=p=>Number.isFinite(p?.updated)?p.updated:0;
+ const stable=v=>Array.isArray(v)?'['+v.map(stable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v);
+ const diff=(a,b)=>{const m=new Map();for(const e of b){const k=stable(e);m.set(k,(m.get(k)||0)+1)}return a.filter(e=>{const k=stable(e),n=m.get(k)||0;if(n){m.set(k,n-1);return false}return true})};
+ function append(w,k,items){const a=[...new Set([...vals(w,k),...items.filter(Boolean)])];if(a.length)w[k]=a}
+ function mergeWord(a,b){
+  for(const [field,extra] of [['ja','meanings'],['note','notes'],['section','sections']]){if(!t(a[field]))a[field]=t(b[field]);append(a,extra,[t(b[field]),...vals(b,extra)].filter(v=>v!==t(a[field])))}
+  if(!t(a.example)&&t(b.example)){a.example=b.example;a.translation=b.translation||''}
+  const base=[t(a.example),t(a.translation)].filter(Boolean).join('\n'),other=[t(b.example),t(b.translation)].filter(Boolean).join('\n');
+  append(a,'examples',[other,...vals(b,'examples')].filter(v=>v!==base));append(a,'sources',[t(b.source),...vals(b,'sources')]);a.subjects=[...new Set([...subs(a),...subs(b)])];a.flagged=!!(a.flagged||b.flagged);
+  for(const f of ['pos','general','accounting','business']){if(a[f]==null&&b[f]!=null)a[f]=b[f];else if(Array.isArray(a[f])&&Array.isArray(b[f]))a[f]=[...new Set([...a[f],...b[f]])];else if(b[f]!=null&&stable(a[f])!==stable(b[f]))append(a,'notes',[f+': '+(Array.isArray(b[f])?b[f].join(' / '):String(b[f]))])}
+ }
+ function mergeProgress(a,b,previous,source){
+  if(!valid(b)||valid(previous)&&stable(previous)===stable(b))return a;
+  const prior=valid(a)?a:{},winner=ts(b)>ts(prior)||!valid(a)?b:prior,out={...b,...prior,...winner};
+  const delta=diff(arr(b,'fsrsLog'),arr(previous,'fsrsLog')).map(e=>e&&typeof e==='object'?{...e,mergedFrom:e.mergedFrom||source}:e);
+  const events=[...arr(prior,'fsrsLog'),...delta].sort((x,y)=>(Number(x?.at)||0)-(Number(y?.at)||0));if(events.length)out.fsrsLog=events.slice(-250);
+  for(const k of ['againCount','hardCount'])if(k in prior||k in b)out[k]=num(prior,k)+Math.max(0,num(b,k)-num(previous,k));
+  const misses=[...arr(prior,'missDates'),...diff(arr(b,'missDates'),arr(previous,'missDates'))].filter(Number.isFinite).sort((x,y)=>x-y);
+  if(misses.length)out.missDates=misses.filter(x=>x>=Math.max(ts(prior),ts(b))-30*86400000);
+  for(const k of ['reps','interval','due','updated','last','fsrs'])if(!own(winner,k))delete out[k];
+  return out;
+ }
+ function resolve(id){const seen=new Set();while(own(archive,id)&&archive[id]?.targetId&&archive[id].targetId!==id){if(seen.has(id))return null;seen.add(id);id=archive[id].targetId}return id}
+ function retire(a,b){
+  if(!a||!b||a.id===b.id||wordlabDuplicateKey(a.term)!==wordlabDuplicateKey(b.term))return;
+  const old=archive[b.id],bp=progress[b.id];mergeWord(a,b);const merged=mergeProgress(progress[a.id],bp,old?.progress,b.id);if(merged)progress[a.id]=merged;
+  const savedWord=old?.word?JSON.parse(JSON.stringify(old.word)):JSON.parse(JSON.stringify(b));if(old?.word)mergeWord(savedWord,b);
+  archive[b.id]={targetId:a.id,word:savedWord,progress:bp??old?.progress??null};delete progress[b.id];cards.delete(b.id);redirects[b.id]=a.id;
+ }
+ for(const [id,old] of Object.entries(archive)){
+  const target=resolve(id),a=cards.get(target),b=cards.get(id);
+  if(a&&b)retire(a,b);
+  else if(a&&own(progress,id)&&old?.word&&wordlabDuplicateKey(a.term)===wordlabDuplicateKey(old.word.term)){const merged=mergeProgress(progress[a.id],progress[id],old.progress,id);if(merged)progress[a.id]=merged;archive[id]={...old,targetId:a.id,progress:progress[id]??old.progress};delete progress[id];redirects[id]=a.id}
+ }
+ if(keys!==null)for(const g of wordlabDuplicateGroups([...cards.values()])){if(!keys.includes(g.key))continue;const ranked=g.cards.slice().sort((a,b)=>Number(a.id.startsWith('custom-'))-Number(b.id.startsWith('custom-'))||(a.id<b.id?-1:a.id>b.id?1:0));for(const b of ranked.slice(1))retire(ranked[0],b)}
+ for(const id of Object.keys(archive)){const target=resolve(id);if(target&&cards.has(target)&&target!==id){archive[id].targetId=target;redirects[id]=target}}
+ state.words=state.words.filter(w=>cards.has(w.id));state.progress=progress;if(Object.keys(archive).length)state.duplicateArchive=archive;
+ return {state,redirects};
+}
+function wordlabRemapSession(record,redirects){
+ if(!record||!Array.isArray(record.items))return record;
+ const out={...record},seen=new Set(),items=[];let index=0;
+ for(let i=0;i<record.items.length;i++){const old=record.items[i],id=Object.prototype.hasOwnProperty.call(redirects,old)?redirects[old]:old;if(seen.has(id))continue;seen.add(id);items.push(id);if(i<(Number(record.index)||0))index++}
+ out.items=items;out.index=Math.min(index,items.length);out.flipped=!!record.flipped&&items[out.index]===(redirects[record.items[record.index]]||record.items[record.index]);
+ if(record.autoSeen){out.autoSeen=Object.create(null);for(const [id,v] of Object.entries(record.autoSeen)){const target=redirects[id]||id;out.autoSeen[target]=Math.max(Number(out.autoSeen[target])||0,Number(v)||0)}}
+ return out;
+}
+const norm = wordlabDuplicateKey;
 const initial = () => ({words: structuredCloneSafe(CORE_WORDS), progress:{}});
 function structuredCloneSafe(value){return JSON.parse(JSON.stringify(value))}
 let hasStorage = true;
@@ -314,22 +368,25 @@ function load(){
   const old=JSON.parse(raw);
   if(!Array.isArray(old.words))return fresh;
   const result=structuredCloneSafe(old.words);
-  const key=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
-  const seen=new Set(result.map(w=>key(w.term)));
+  const key=wordlabDuplicateKey;
+  const retired=old.duplicateArchive||{};
+  const seen=new Set(result.filter(w=>!Object.prototype.hasOwnProperty.call(retired,w.id)).map(w=>key(w.term)));
   let added=0;
   for(const w of CORE_WORDS){
    const id=key(w.term);
-   if(!seen.has(id)&&!result.some(old=>old.id===w.id)){result.push(structuredCloneSafe(w));seen.add(id);added++}
+   if(!Object.prototype.hasOwnProperty.call(retired,w.id)&&!seen.has(id)&&!result.some(old=>old.id===w.id)){result.push(structuredCloneSafe(w));seen.add(id);added++}
   }
-  const merged={...old,words:result,progress:old.progress||{}};
-  if(added){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(merged))}catch(e){hasStorage=false}}
+  const rawMerged={...old,words:result,progress:old.progress||{}};
+  const merged=wordlabConsolidate(rawMerged,null).state;
+  if(added||JSON.stringify(rawMerged)!==JSON.stringify(merged)){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(merged))}catch(e){hasStorage=false}}
   return merged;
  }catch(e){hasStorage=false;return fresh}
 }
 let db=load();let activeSubject='ALL',importSubject='FAR';let tab='study',mode='priority',direction='en-ja',search='',filter='all',visibleLimit=40,editingId=null,toastTimer=null;
 let session={items:[],index:0,done:0};
 let aiDraft='',aiCandidates=[],aiImportMode='upsert';
-let studySettingsOpen=false;
+let studySettingsOpen=false,duplicatePanelOpen=false;
+const DUPLICATE_BACKUP_KEY='uscpa-wordlab-before-duplicate-merge-v1';
 function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(db));hasStorage=true}catch(e){hasStorage=false}}
 
 /* FSRS-6 memory equations (open-spaced-repetition/awesome-fsrs Wiki, The Algorithm).
@@ -567,6 +624,7 @@ function saveStudySession(){
 }
 function applySavedStudySession(state){
  if(!state||!Array.isArray(state.items)||state.items.length>20000)return false;
+ state=wordlabRemapSession(state,Object.fromEntries(Object.entries(db.duplicateArchive||{}).map(([id,a])=>[id,a.targetId])));
  const validIds=new Set(db.words.map(w=>w.id));
  const ids=state.items.filter(id=>typeof id==='string'&&validIds.has(id));
  const rawIndex=Math.max(0,Math.min(state.items.length,Number(state.index)||0));
@@ -697,8 +755,36 @@ function sourcePicker(){
  const pages=[...new Set(visibleWords().flatMap(w=>wordDisplay(w).sources))].sort((a,b)=>a.localeCompare(b,'ja',{numeric:true}));
  return pages.length?`<label class="field-label" for="review-source">教材ページから復習</label><select id="review-source" class="field"><option value="">出典を選択</option>${pages.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select>`:'';
 }
+
+function duplicatePanel(){
+ const groups=wordlabDuplicateGroups(db.words),excess=groups.reduce((n,g)=>n+g.cards.length-1,0);
+ let backup=false;try{backup=!!localStorage.getItem(DUPLICATE_BACKUP_KEY)}catch(e){}
+ return '<details class="wordlab-disclosure" id="duplicate-panel" '+(duplicatePanelOpen?'open':'')+'><summary>重複チェック・統合 <span class="tag">'+groups.length+'種類 / '+excess+'件</span></summary><p class="subtitle" style="margin:10px 0">全科目・全単語を確認します。大文字小文字、全角半角、空白、ハイフンの表記差を統合。異なる綴りや単複は自動統合しません。語義・出典・関連科目・復習履歴を保持し、最新の復習状態を使います。</p>'+
+ (groups.length?'<div class="ai-preview-list">'+groups.map(g=>'<label class="diff-field"><input type="checkbox" data-duplicate-key="'+esc(g.key)+'" checked><span><b>'+esc(g.cards[0].term)+' · '+g.cards.length+'枚 → 1枚</b>'+g.cards.map(w=>'<small>'+esc(w.ja)+' ／ '+getSubjects(w).join('・')+' ／ '+(db.progress[w.id]?'学習済':'未学習')+'</small>').join('')+'</span></label>').join('')+'</div><div class="btnrow"><button type="button" class="btn primary" id="duplicate-merge">選択した重複を統合</button></div>':'<div class="alert">重複はありません。</div>')+
+ (backup?'<div class="btnrow"><button type="button" class="btn secondary" id="duplicate-backup-download">統合前バックアップを保存</button></div>':'')+'</details>';
+}
+function duplicateMergeAction(){
+ const keys=[...document.querySelectorAll('[data-duplicate-key]:checked')].map(e=>e.dataset.duplicateKey);
+ if(!keys.length)return toast('統合する単語を選択してください',true);
+ const before=db,plan=wordlabConsolidate(db,keys),count=db.words.length-plan.state.words.length;
+ if(!count)return toast('統合対象はありません',true);
+ if(!confirm(keys.length+'種類の重複を統合し、'+count+'枚減らします。語義と復習履歴を保存し、統合前のバックアップを作成します。続けますか？'))return;
+ try{
+  const entries=window.LearningSyncAdapter.backup(),snapshot=JSON.stringify({format:'learning-sync-local-backup-v1',scope:'uscpa',entries});
+  localStorage.setItem(DUPLICATE_BACKUP_KEY,snapshot);
+  if(localStorage.getItem(DUPLICATE_BACKUP_KEY)!==snapshot)throw Error('バックアップの保存を確認できません');
+  db=plan.state;save();if(!hasStorage){db=before;throw Error('統合結果を保存できません')}
+ }catch(e){db=before;return toast('統合を中止：'+e.message,true)}
+ for(const k of Object.keys(studyContexts))studyContexts[k]=wordlabRemapSession(studyContexts[k],plan.redirects);
+ session=wordlabRemapSession(session,plan.redirects);if(editingId)editingId=plan.redirects[editingId]||editingId;
+ saveStudySession();duplicatePanelOpen=true;render(false);toast(count+'枚の重複を統合しました。全 '+db.words.length+'語');
+}
+function duplicateBackupDownload(){
+ try{const raw=localStorage.getItem(DUPLICATE_BACKUP_KEY);if(!raw)throw Error('バックアップがありません');const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='USCPA-before-duplicate-merge.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}catch(e){toast(e.message,true)}
+}
+
 function library(){
- return `<section class="panel"><div class="eyebrow">VOCABULARY / ${activeSubject==='ALL'?'ALL':activeSubject}</div><div class="title-row"><h2>単語ライブラリ</h2><button type="button" class="btn small outline" data-nav="add">＋ 登録</button></div><div class="fieldgroup"><input class="field" id="search" placeholder="英単語・日本語訳で検索" value="${esc(search)}" autocomplete="off" aria-label="単語を検索"></div><div class="fieldgroup"><select id="filter" class="field" aria-label="学習状況で絞る"><option value="all" ${filter==='all'?'selected':''}>すべての単語</option>${WORD_RET_STATES.map(([k,l])=>`<option value="ret-${k}" ${filter==='ret-'+k?'selected':''}>${l}</option>`).join('')}<option value="weak" ${filter==='weak'?'selected':''}>重点・苦手</option><option value="new" ${filter==='new'?'selected':''}>未学習</option><option value="known" ${filter==='known'?'selected':''}>覚えた単語</option><option value="basic" ${filter==='basic'?'selected':''}>基本用語</option><option value="account" ${filter==='account'?'selected':''}>勘定科目</option><option value="process" ${filter==='process'?'selected':''}>簿記一巡</option></select></div><details class="wordlab-disclosure"><summary>教材・出典から復習</summary>${sourcePicker()||'<p class="subtitle">出典が登録された単語はありません。</p>'}</details><div id="library-rows">${libraryRows()}</div></section>`
+ return `<section class="panel"><div class="eyebrow">VOCABULARY / ${activeSubject==='ALL'?'ALL':activeSubject}</div><div class="title-row"><h2>単語ライブラリ</h2><button type="button" class="btn small outline" data-nav="add">＋ 登録</button></div><div class="fieldgroup"><input class="field" id="search" placeholder="英単語・日本語訳で検索" value="${esc(search)}" autocomplete="off" aria-label="単語を検索"></div><div class="fieldgroup"><select id="filter" class="field" aria-label="学習状況で絞る"><option value="all" ${filter==='all'?'selected':''}>すべての単語</option>${WORD_RET_STATES.map(([k,l])=>`<option value="ret-${k}" ${filter==='ret-'+k?'selected':''}>${l}</option>`).join('')}<option value="weak" ${filter==='weak'?'selected':''}>重点・苦手</option><option value="new" ${filter==='new'?'selected':''}>未学習</option><option value="known" ${filter==='known'?'selected':''}>覚えた単語</option><option value="basic" ${filter==='basic'?'selected':''}>基本用語</option><option value="account" ${filter==='account'?'selected':''}>勘定科目</option><option value="process" ${filter==='process'?'selected':''}>簿記一巡</option></select></div><details class="wordlab-disclosure"><summary>教材・出典から復習</summary>${sourcePicker()||'<p class="subtitle">出典が登録された単語はありません。</p>'}</details>${duplicatePanel()}<div id="library-rows">${libraryRows()}</div></section>`
 }
 const AI_PROMPT = "あなたはUSCPA FAR・REG・AUD・TCPの専門英語講師です。添付教材の英単語・熟語を掲載順にすべて抽出してください。一般語より試験文脈の意味を優先し、資料にない語や判読不能箇所を推測しない。重複掲載は掲載順のまま保持。termは教材表記、jaは短い日本語訳のみ（180文字以内）、noteは短い補足（250文字以内）、exampleは自作の短い試験風英文、translationはその訳、subjectはFAR・REG・AUD・TCP、複数科目の場合はsubjectに加えてsubjects配列、sectionは論点分類、sourceは確認できる教材名・ページのみ（不明なら省略）。既存ID・学習履歴は出力しない。\n形式例（例示語は実際に教材にある場合のみ収録）：\n{\"words\":[{\"term\":\"audit evidence\",\"ja\":\"監査証拠\",\"note\":\"監査手続で入手する証拠\",\"example\":\"The auditor obtained audit evidence.\",\"translation\":\"監査人は監査証拠を入手した。\",\"subject\":\"AUD\",\"section\":\"監査証拠\"}],\"count\":1}\n【出力の厳守事項】語数上限なし。対象の判読可能な掲載語を省略・分割せず、一つの完成したJSONに収録。termとjaは必須。半角ダブルクォート、正しいエスケープを使用し、末尾カンマ、コメント、省略記号は禁止。ルートはwords配列と実際の収録件数countのみ。countとwords.lengthの一致とJSON.parse可能な構文を検証する。可能ならPython等で生成・検証してUTF-8のuscpa-words.jsonファイルを1つ作成し、ダウンロードリンクだけ提示（大量語はファイルを優先）。ファイル作成できない場合は完全なJSONを1つのjsonコードブロックで出力。途中までのJSONは出力しない。出力制限で全件収録できない場合は明示し、不完全なJSONを完成品として提示しない。";
 const AI_SELECTION_PROMPT = "あなたはUSCPA（FAR・REG・AUD・TCP）の専門英語講師です。添付した教材PDFまたは画像から、指定ページに実際に登場する英単語・熟語を抽出してください。\n【第1段階：候補選択】\n・会計専門用語、一般動詞、形容詞、副詞、前置詞、熟語、問題文特有の表現を対象にする。英語初級〜中級の日本人が読解でつまずきそうなものを優先する。\n・掲載順・ページ別に英語、短い日本語訳、出典ページを示す。同じ語は重複させない。資料にない語や判読不能な語は推測しない。\n・可能なら個別にチェックできる選択式一覧（ページ単位の全選択、選択数、選択語の送信）を作り、選べない環境なら番号付き一覧にする。\n・最初は候補一覧のみを提示し、私が選択するまで登録用JSONを作らない。\n【第2段階：選択後の登録用データ】\n選択した語だけをUSCPA単語帳のAI取込用JSONにする。選択数と出力件数を一致させる。\nterm：英単語・熟語、ja：試験文脈の短い日本語訳のみ（180文字以内。品詞・例文・出典を入れない）、note：品詞・一般的な意味・会計上の意味や用法（250文字以内。品詞：…｜一般：…｜会計：… の形式）、example：オリジナルの試験風英文、translation：例文の日本語訳、subject：指定科目、section：論点分類、source：教材名と実際の出典ページ。一般語に固有の会計上の意味がない場合は問題文での用法を説明する。\n次の形式のJSONオブジェクトを作成する。例示の語は実際に選択された場合のみ含める。\n{\"words\":[{\"term\":\"withhold\",\"ja\":\"源泉徴収する・差し引く\",\"note\":\"他動詞｜一般：差し控える・保留する｜会計：給与から税金を源泉徴収する\",\"example\":\"Employers withhold income taxes from wages.\",\"translation\":\"雇用主は給与から所得税を源泉徴収する。\",\"subject\":\"FAR\",\"section\":\"給与税\",\"source\":\"教材名 p.13\"}],\"count\":1}\n既存の単語IDや学習履歴を変更するバックアップ形式は出力しない。【出力の厳守事項】語数上限なし。対象の判読可能な掲載語を省略・分割せず、一つの完成したJSONに収録。termとjaは必須。半角ダブルクォート、正しいエスケープを使用し、末尾カンマ、コメント、省略記号は禁止。ルートはwords配列と実際の収録件数countのみ。countとwords.lengthの一致とJSON.parse可能な構文を検証する。可能ならPython等で生成・検証してUTF-8のuscpa-words.jsonファイルを1つ作成し、ダウンロードリンクだけ提示（大量語はファイルを優先）。ファイル作成できない場合は完全なJSONを1つのjsonコードブロックで出力。途中までのJSONは出力しない。出力制限で全件収録できない場合は明示し、不完全なJSONを完成品として提示しない。";
@@ -1014,7 +1100,7 @@ function mergeWordlabBackup(current,incoming){
  if(!incoming||incoming.app!=='uscpa-wordlab'||!Array.isArray(incoming.words)||!incoming.words.length||!incoming.progress||typeof incoming.progress!=='object'||Array.isArray(incoming.progress))throw Error('Word Labのバックアップ形式ではありません。');
  if(incoming.words.length>10000)throw Error('単語数が多すぎます');
  const next=JSON.parse(JSON.stringify(current));
- const canon=s=>String(s||'').trim().toLocaleLowerCase('en-US').replace(/\s+/g,' ');
+ const canon=wordlabDuplicateKey;
  const byTerm=new Map(next.words.map(w=>[canon(w.term),w]));
  const ids=new Set(next.words.map(w=>w.id));
  let detailsChanged=0,added=0,dupes=0,updated=0,flagged=0,subjectChanges=0;
@@ -1083,7 +1169,7 @@ document.addEventListener('click',e=>{const pronunciation=e.target.closest('[dat
   switchStudyContext(activeSubject,kind);
   if(!currentWord())restart();
   render(false);$('flashcard')?.scrollIntoView({block:'nearest'});return
- }if(e.target.closest('#resume-study')){tab='study';render(false);$('flashcard')?.scrollIntoView({block:'center'});return}const subjectButton=e.target.closest('[data-subject]');if(subjectButton){switchStudyContext(subjectButton.dataset.subject,mode);importSubject=activeSubject==='ALL'?'FAR':activeSubject;render(false);return}const nav=e.target.closest('[data-nav]');if(nav){saveStudySession();tab=nav.dataset.nav;editingId=null;render(false);window.scrollTo(0,0);return}const modeBtn=e.target.closest('[data-mode]');if(modeBtn){switchStudyContext(activeSubject,modeBtn.dataset.mode);render();return}const dirBtn=e.target.closest('[data-direction]');if(dirBtn){direction=dirBtn.dataset.direction;session.flipped=false;saveStudySession();render();return}if(e.target.closest('#flashcard')||e.target.closest('#reveal')){flip();return}const rating=e.target.closest('[data-grade]');if(rating){if(session.flipped)grade(rating.dataset.grade);return}if(e.target.closest('#skip')){const w=currentWord();if(w&&db.progress[w.id]){session.autoSeen||={};session.autoSeen[w.id]=db.progress[w.id].due}next();return}if(e.target.closest('#prev')){moveStudy(-1);return}if(e.target.closest('#restart')||e.target.closest('#retry')){if(e.target.closest('#restart')&&session.index>0&&!confirm('出題セットを最初から作り直しますか？ 学習履歴は残ります。'))return;restart();render();return}if(e.target.closest('#toggle-star')){const w=currentWord();if(w){w.flagged=!w.flagged;save();render();toast(w.flagged?'重点単語に追加':'重点設定を解除')}return}const star=e.target.closest('[data-star]');if(star){const w=db.words.find(x=>x.id===star.dataset.star);if(w){w.flagged=!w.flagged;save();updateLibrary()}return}const edit=e.target.closest('[data-edit]');if(edit){editingId=edit.dataset.edit;tab='add';render(false);window.scrollTo(0,0);return}const del=e.target.closest('[data-delete]');if(del){const w=db.words.find(x=>x.id===del.dataset.delete);if(w?.id.startsWith('custom-')&&confirm('この単語を削除しますか？')){db.words=db.words.filter(x=>x.id!==w.id);delete db.progress[w.id];save();reconcileStudySession();saveStudySession();renderSubjectBar();updateLibrary()}return}if(e.target.closest('#more')){visibleLimit+=50;updateLibrary();return}if(e.target.closest('#cancel-edit')){editingId=null;render();return}if(e.target.closest('#ai-copy-selection')){copyAI(true);return}if(e.target.closest('#ai-copy')){copyAI();return}if(e.target.closest('#ai-file-btn')){$('ai-file')?.click();return}if(e.target.closest('#ai-parse')){aiDraft=$('ai-paste').value;aiParse(aiDraft);return}if(e.target.closest('#ai-clear')){aiCandidates=[];aiDraft='';if($('ai-paste'))$('ai-paste').value='';if($('ai-feedback'))$('ai-feedback').innerHTML='';aiPreviewRefresh();return}if(e.target.closest('#ai-select-all-details')){const n=selectAllImportDetails(aiCandidates,aiMeta());aiPreviewRefresh();if(n)toast('追加情報を '+n+'件 選択しました');return}if(e.target.closest('#ai-save')){aiSave();return}if(e.target.closest('#bulk-add')){bulkAdd();return}if(e.target.closest('#sync-copy')){syncCopy();return}if(e.target.closest('#sync-merge')){syncMerge();return}if(e.target.closest('#export')){exportData();return}if(e.target.closest('#importBtn')){$('importFile').click();return}if(e.target.closest('#resetProgress')){if(confirm('学習の判定と復習予定をすべて削除しますか？単語と重点設定は残ります。')){db.progress={};save();restart();render();toast('学習判定をリセットしました')}return}});
+ }if(e.target.closest('#resume-study')){tab='study';render(false);$('flashcard')?.scrollIntoView({block:'center'});return}const subjectButton=e.target.closest('[data-subject]');if(subjectButton){switchStudyContext(subjectButton.dataset.subject,mode);importSubject=activeSubject==='ALL'?'FAR':activeSubject;render(false);return}const nav=e.target.closest('[data-nav]');if(nav){saveStudySession();tab=nav.dataset.nav;editingId=null;render(false);window.scrollTo(0,0);return}const modeBtn=e.target.closest('[data-mode]');if(modeBtn){switchStudyContext(activeSubject,modeBtn.dataset.mode);render();return}const dirBtn=e.target.closest('[data-direction]');if(dirBtn){direction=dirBtn.dataset.direction;session.flipped=false;saveStudySession();render();return}if(e.target.closest('#flashcard')||e.target.closest('#reveal')){flip();return}const rating=e.target.closest('[data-grade]');if(rating){if(session.flipped)grade(rating.dataset.grade);return}if(e.target.closest('#skip')){const w=currentWord();if(w&&db.progress[w.id]){session.autoSeen||={};session.autoSeen[w.id]=db.progress[w.id].due}next();return}if(e.target.closest('#prev')){moveStudy(-1);return}if(e.target.closest('#restart')||e.target.closest('#retry')){if(e.target.closest('#restart')&&session.index>0&&!confirm('出題セットを最初から作り直しますか？ 学習履歴は残ります。'))return;restart();render();return}if(e.target.closest('#toggle-star')){const w=currentWord();if(w){w.flagged=!w.flagged;save();render();toast(w.flagged?'重点単語に追加':'重点設定を解除')}return}const star=e.target.closest('[data-star]');if(star){const w=db.words.find(x=>x.id===star.dataset.star);if(w){w.flagged=!w.flagged;save();updateLibrary()}return}const edit=e.target.closest('[data-edit]');if(edit){editingId=edit.dataset.edit;tab='add';render(false);window.scrollTo(0,0);return}const del=e.target.closest('[data-delete]');if(del){const w=db.words.find(x=>x.id===del.dataset.delete);if(w?.id.startsWith('custom-')&&confirm('この単語を削除しますか？')){db.words=db.words.filter(x=>x.id!==w.id);delete db.progress[w.id];save();reconcileStudySession();saveStudySession();renderSubjectBar();updateLibrary()}return}if(e.target.closest('#duplicate-merge')){duplicateMergeAction();return}if(e.target.closest('#duplicate-backup-download')){duplicateBackupDownload();return}if(e.target.closest('#more')){visibleLimit+=50;updateLibrary();return}if(e.target.closest('#cancel-edit')){editingId=null;render();return}if(e.target.closest('#ai-copy-selection')){copyAI(true);return}if(e.target.closest('#ai-copy')){copyAI();return}if(e.target.closest('#ai-file-btn')){$('ai-file')?.click();return}if(e.target.closest('#ai-parse')){aiDraft=$('ai-paste').value;aiParse(aiDraft);return}if(e.target.closest('#ai-clear')){aiCandidates=[];aiDraft='';if($('ai-paste'))$('ai-paste').value='';if($('ai-feedback'))$('ai-feedback').innerHTML='';aiPreviewRefresh();return}if(e.target.closest('#ai-select-all-details')){const n=selectAllImportDetails(aiCandidates,aiMeta());aiPreviewRefresh();if(n)toast('追加情報を '+n+'件 選択しました');return}if(e.target.closest('#ai-save')){aiSave();return}if(e.target.closest('#bulk-add')){bulkAdd();return}if(e.target.closest('#sync-copy')){syncCopy();return}if(e.target.closest('#sync-merge')){syncMerge();return}if(e.target.closest('#export')){exportData();return}if(e.target.closest('#importBtn')){$('importFile').click();return}if(e.target.closest('#resetProgress')){if(confirm('学習の判定と復習予定をすべて削除しますか？単語と重点設定は残ります。')){db.progress={};save();restart();render();toast('学習判定をリセットしました')}return}});
 document.addEventListener('input',e=>{if(e.target.id==='ai-prompt-pages'){aiPromptPages=e.target.value}if(e.target.id==='batch-source'){batchSource=e.target.value;aiPreviewRefresh()}if(e.target.id==='search'){search=e.target.value;visibleLimit=40;updateLibrary()}if(e.target.id==='ai-paste'){aiDraft=e.target.value}if(e.target.matches('[data-ai-index][data-ai-field]')&&e.target.dataset.aiField!=='selected'){const row=aiCandidates[Number(e.target.dataset.aiIndex)];if(row)row[e.target.dataset.aiField]=e.target.value}});
 document.addEventListener('change',e=>{if(e.target.id==='review-source'&&e.target.value){switchStudyContext(activeSubject,'source',e.target.value);tab='study';if(!currentWord())restart();render(false);return}
  if(e.target.id==='ai-import-mode'){aiImportMode=e.target.value;aiPreviewRefresh();return}
@@ -1103,9 +1189,9 @@ if(!restoreStudySession())restart();render(false);setInterval(()=>{if(!document.
 const staticCpaSync={
  project(state){return {...state,words:state.words.filter(w=>{
    const base=cpaDefaults.get(w.id);
-   return !base||JSON.stringify(base)!==JSON.stringify(w);
+   return Object.values(state.duplicateArchive||{}).some(a=>a.targetId===w.id)||!base||JSON.stringify(base)!==JSON.stringify(w);
  })}},
- merge(current,remote){return remote}
+ merge(current,remote){return wordlabConsolidate(remote,null).state}
 };
 window.LearningSyncAdapter=window.makeLearningSyncAdapter('uscpa',STORAGE_KEY,()=>db,[RETENTION_KEY,STUDY_SESSION_KEY,STUDY_CONTEXTS_KEY,SPEECH_RATE_KEY],v=>v&&Array.isArray(v.words)&&v.words.every(w=>w&&typeof w.id==='string'&&typeof w.term==='string')&&v.progress&&typeof v.progress==='object'&&!Array.isArray(v.progress),staticCpaSync);
 import('./cloud-sync.mjs?v=21').catch(e=>console.warn('Cloud Sync preview unavailable',e));
