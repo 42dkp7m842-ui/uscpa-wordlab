@@ -328,7 +328,7 @@ function load(){
 }
 let db=load();let activeSubject='ALL',importSubject='FAR';let tab='study',mode='priority',direction='en-ja',search='',filter='all',visibleLimit=40,editingId=null,toastTimer=null;
 let session={items:[],index:0,done:0};
-let aiDraft='',aiCandidates=[];
+let aiDraft='',aiCandidates=[],aiImportMode='upsert';
 let studySettingsOpen=false;
 function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(db));hasStorage=true}catch(e){hasStorage=false}}
 
@@ -427,7 +427,7 @@ function isWeakUnmastered(w){
  return last!=='good'&&(!!w.flagged||last==='again'||last==='hard');
 }
 let sourcePage='',batchSource='',aiPromptPages='';
-const detailLabels={sources:'出典',meanings:'別の意味',notes:'補足',examples:'別の例文'};
+const detailLabels={sources:'出典',meanings:'別の意味',notes:'補足',examples:'別の例文',sections:'関連論点'};
 function values(word,key){return Array.isArray(word?.[key])?word[key].filter(v=>typeof v==='string'&&v.trim()):[]}
 function appendDetail(word,key,value){
  if(!value||values(word,key).includes(value))return false;
@@ -703,7 +703,7 @@ function library(){
 const AI_PROMPT = "あなたはUSCPA FAR・REG・AUD・TCPの専門英語講師です。添付教材の英単語・熟語を掲載順にすべて抽出してください。一般語より試験文脈の意味を優先し、資料にない語や判読不能箇所を推測しない。重複掲載は掲載順のまま保持。termは教材表記、jaは短い日本語訳のみ（180文字以内）、noteは短い補足（250文字以内）、exampleは自作の短い試験風英文、translationはその訳、subjectはFAR・REG・AUD・TCP、複数科目の場合はsubjectに加えてsubjects配列、sectionは論点分類、sourceは確認できる教材名・ページのみ（不明なら省略）。既存ID・学習履歴は出力しない。\n形式例（例示語は実際に教材にある場合のみ収録）：\n{\"words\":[{\"term\":\"audit evidence\",\"ja\":\"監査証拠\",\"note\":\"監査手続で入手する証拠\",\"example\":\"The auditor obtained audit evidence.\",\"translation\":\"監査人は監査証拠を入手した。\",\"subject\":\"AUD\",\"section\":\"監査証拠\"}],\"count\":1}\n【出力の厳守事項】語数上限なし。対象の判読可能な掲載語を省略・分割せず、一つの完成したJSONに収録。termとjaは必須。半角ダブルクォート、正しいエスケープを使用し、末尾カンマ、コメント、省略記号は禁止。ルートはwords配列と実際の収録件数countのみ。countとwords.lengthの一致とJSON.parse可能な構文を検証する。可能ならPython等で生成・検証してUTF-8のuscpa-words.jsonファイルを1つ作成し、ダウンロードリンクだけ提示（大量語はファイルを優先）。ファイル作成できない場合は完全なJSONを1つのjsonコードブロックで出力。途中までのJSONは出力しない。出力制限で全件収録できない場合は明示し、不完全なJSONを完成品として提示しない。";
 const AI_SELECTION_PROMPT = "あなたはUSCPA（FAR・REG・AUD・TCP）の専門英語講師です。添付した教材PDFまたは画像から、指定ページに実際に登場する英単語・熟語を抽出してください。\n【第1段階：候補選択】\n・会計専門用語、一般動詞、形容詞、副詞、前置詞、熟語、問題文特有の表現を対象にする。英語初級〜中級の日本人が読解でつまずきそうなものを優先する。\n・掲載順・ページ別に英語、短い日本語訳、出典ページを示す。同じ語は重複させない。資料にない語や判読不能な語は推測しない。\n・可能なら個別にチェックできる選択式一覧（ページ単位の全選択、選択数、選択語の送信）を作り、選べない環境なら番号付き一覧にする。\n・最初は候補一覧のみを提示し、私が選択するまで登録用JSONを作らない。\n【第2段階：選択後の登録用データ】\n選択した語だけをUSCPA単語帳のAI取込用JSONにする。選択数と出力件数を一致させる。\nterm：英単語・熟語、ja：試験文脈の短い日本語訳のみ（180文字以内。品詞・例文・出典を入れない）、note：品詞・一般的な意味・会計上の意味や用法（250文字以内。品詞：…｜一般：…｜会計：… の形式）、example：オリジナルの試験風英文、translation：例文の日本語訳、subject：指定科目、section：論点分類、source：教材名と実際の出典ページ。一般語に固有の会計上の意味がない場合は問題文での用法を説明する。\n次の形式のJSONオブジェクトを作成する。例示の語は実際に選択された場合のみ含める。\n{\"words\":[{\"term\":\"withhold\",\"ja\":\"源泉徴収する・差し引く\",\"note\":\"他動詞｜一般：差し控える・保留する｜会計：給与から税金を源泉徴収する\",\"example\":\"Employers withhold income taxes from wages.\",\"translation\":\"雇用主は給与から所得税を源泉徴収する。\",\"subject\":\"FAR\",\"section\":\"給与税\",\"source\":\"教材名 p.13\"}],\"count\":1}\n既存の単語IDや学習履歴を変更するバックアップ形式は出力しない。【出力の厳守事項】語数上限なし。対象の判読可能な掲載語を省略・分割せず、一つの完成したJSONに収録。termとjaは必須。半角ダブルクォート、正しいエスケープを使用し、末尾カンマ、コメント、省略記号は禁止。ルートはwords配列と実際の収録件数countのみ。countとwords.lengthの一致とJSON.parse可能な構文を検証する。可能ならPython等で生成・検証してUTF-8のuscpa-words.jsonファイルを1つ作成し、ダウンロードリンクだけ提示（大量語はファイルを優先）。ファイル作成できない場合は完全なJSONを1つのjsonコードブロックで出力。途中までのJSONは出力しない。出力制限で全件収録できない場合は明示し、不完全なJSONを完成品として提示しない。";
 function aiImportPanel(){
- return `<section class="panel" id="ai-panel"><div class="eyebrow">AI IMPORT · FOUR SUBJECTS</div><div class="title-row"><h2>AI一括登録</h2></div><div class="ai-hero"><b class="wordlab-step-label">01　科目と教材の情報</b><div class="fieldgroup" style="margin-top:15px"><label class="field-label" for="ai-default-subject">登録先の科目（JSONに科目指定がない場合）</label><select class="field" id="ai-default-subject">${['FAR','REG','AUD','TCP'].map(k=>`<option value="${k}" ${importSubject===k?'selected':''}>${k}</option>`).join('')}</select></div><div class="fieldgroup"><label class="field-label">今回の出典（任意・一括）<input class="field" id="batch-source" value="${esc(batchSource)}" maxlength="160" placeholder="FAR I・問題集・p.42"></label></div><div class="fieldgroup" style="margin-top:12px"><label class="field-label" for="ai-prompt-pages">抽出対象のPDFページ（任意）</label><input class="field" id="ai-prompt-pages" value="${esc(aiPromptPages)}" maxlength="80" placeholder="例：10〜15（PDFのページ番号）"></div><b class="wordlab-step-label">02　ChatGPTへ指示を送る</b><div class="ai-tools"><button type="button" class="btn primary full" id="ai-copy-selection">候補を選ぶ指示文をコピー</button><button type="button" class="btn secondary full" id="ai-copy">全語抽出の指示文をコピー</button><a class="btn secondary full" href="chatgpt://">ChatGPTアプリを開く ↗</a><a class="btn outline full" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ブラウザ版を開く</a></div><p class="subtitle" style="margin-top:10px">PDF・写真とコピーした指示をChatGPTアプリに送信。返されたJSONファイルを選ぶか、コード全体を貼り付けて一括登録できます。アプリが開かない場合はブラウザ版をご利用ください。</p></div><div class="fieldgroup"><b class="wordlab-step-label">03　JSONを取り込む</b><label class="field-label" for="ai-paste">AIが作成したJSON</label><textarea id="ai-paste" class="field ai-textarea" rows="6" placeholder='{"words":[{"term":"audit evidence","ja":"監査証拠","subject":"AUD"}]}' spellcheck="false">${esc(aiDraft)}</textarea></div><div class="btnrow"><button type="button" class="btn primary" id="ai-parse">読み込み・重複チェック</button><button type="button" class="btn outline" id="ai-file-btn">JSON / CSV を選ぶ</button><input id="ai-file" type="file" accept=".json,.txt,.tsv,.csv,application/json,text/plain,text/csv,text/tab-separated-values" style="display:none"></div><p class="subtitle" style="margin-top:9px">語数上限なし（1.5MB以内）。JSONの全体と記載件数を検証します。共通する単語は1枚にまとめ、復習履歴は残します。</p><div id="ai-feedback"></div><div id="ai-preview">${aiPreviewHtml()}</div></section>`
+ return `<section class="panel" id="ai-panel"><div class="eyebrow">AI IMPORT · FOUR SUBJECTS</div><div class="title-row"><h2>AI一括登録</h2></div><div class="ai-hero"><b class="wordlab-step-label">01　科目と教材の情報</b><div class="fieldgroup" style="margin-top:15px"><label class="field-label" for="ai-default-subject">登録先の科目（JSONに科目指定がない場合）</label><select class="field" id="ai-default-subject">${['FAR','REG','AUD','TCP'].map(k=>`<option value="${k}" ${importSubject===k?'selected':''}>${k}</option>`).join('')}</select></div><div class="fieldgroup"><label class="field-label">今回の出典（任意・一括）<input class="field" id="batch-source" value="${esc(batchSource)}" maxlength="160" placeholder="FAR I・問題集・p.42"></label></div><div class="fieldgroup" style="margin-top:12px"><label class="field-label" for="ai-prompt-pages">抽出対象のPDFページ（任意）</label><input class="field" id="ai-prompt-pages" value="${esc(aiPromptPages)}" maxlength="80" placeholder="例：10〜15（PDFのページ番号）"></div><b class="wordlab-step-label">02　ChatGPTへ指示を送る</b><div class="ai-tools"><button type="button" class="btn primary full" id="ai-copy-selection">候補を選ぶ指示文をコピー</button><button type="button" class="btn secondary full" id="ai-copy">全語抽出の指示文をコピー</button><a class="btn secondary full" href="chatgpt://">ChatGPTアプリを開く ↗</a><a class="btn outline full" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ブラウザ版を開く</a></div><p class="subtitle" style="margin-top:10px">PDF・写真とコピーした指示をChatGPTアプリに送信。返されたJSONファイルを選ぶか、コード全体を貼り付けて一括登録できます。アプリが開かない場合はブラウザ版をご利用ください。</p></div><div class="fieldgroup"><b class="wordlab-step-label">03　JSONを取り込む</b><label class="field-label" for="ai-import-mode">取り込み方法</label><select class="field" id="ai-import-mode">${[['upsert','既存更新＋新規追加（推奨）'],['update','既存単語のみ更新'],['new','新規単語のみ追加']].map(([v,t])=>`<option value="${v}" ${aiImportMode===v?'selected':''}>${t}</option>`).join('')}</select><p class="subtitle" style="margin:6px 0 12px">既存のID・復習履歴・重点設定を維持。新しい語義・補足・例文を反映し、以前の内容も詳細に残します。</p><label class="field-label" for="ai-paste">AIが作成したJSON</label><textarea id="ai-paste" class="field ai-textarea" rows="6" placeholder='{"words":[{"term":"audit evidence","ja":"監査証拠","subject":"AUD"}]}' spellcheck="false">${esc(aiDraft)}</textarea></div><div class="btnrow"><button type="button" class="btn primary" id="ai-parse">読み込み・重複チェック</button><button type="button" class="btn outline" id="ai-file-btn">JSON / CSV を選ぶ</button><input id="ai-file" type="file" accept=".json,.txt,.tsv,.csv,application/json,text/plain,text/csv,text/tab-separated-values" style="display:none"></div><p class="subtitle" style="margin-top:9px">語数上限なし（1.5MB以内）。JSONの全体と記載件数を検証します。共通する単語は1枚にまとめ、復習履歴は残します。</p><div id="ai-feedback"></div><div id="ai-preview">${aiPreviewHtml()}</div></section>`
 }
 function parseCompleteAIJSON(content){
  const error='JSONが途中で切れているか形式が崩れています。登録は行っていません。コード全体を再コピーするか、完成したJSONファイルを選んでください。';
@@ -784,27 +784,65 @@ function differences(current,w){
  const base={meanings:current.ja,notes:current.note,examples:[current.example,current.translation].filter(Boolean).join('\n')};
  return Object.entries(incomingDetails(w)).flatMap(([key,incoming])=>incoming.filter(value=>value&&value!==base[key]&&!values(current,key).includes(value)).map(value=>({key,value,old:[base[key],...values(current,key)].filter(Boolean).join(' ／ ')})));
 }
-function aiMeta(){
- const known=new Map(db.words.map(w=>[norm(w.term),{...w}]));
- const diffs=[];let ready=0,linked=0,dupes=0,invalid=0;
- const status=aiCandidates.map((w,i)=>{
-  const key=norm(w.term),current=known.get(key);diffs[i]=[];
-  if(!key||!w.ja.trim()||w.term.length>120||w.ja.length>180){invalid++;return 'invalid'}
-  if(!current){if(w.selected){known.set(key,{...w,sources:incomingDetails(w).sources});ready++}return 'new'}
-  const missing=getSubjects(w).filter(k=>!getSubjects(current).includes(k));
-  diffs[i]=differences(current,w);
-  if(!missing.length&&!diffs[i].length){dupes++;return 'duplicate'}
-  if(w.selected){
-   current.subjects=[...getSubjects(current),...missing];
-   const chosen=diffs[i].filter(d=>chosenDetail(w,d));
-   chosen.forEach(d=>appendDetail(current,d.key,d.value));
-   if(missing.length||chosen.length)linked++;
+function planAiImport(words, rows, mode, batch, makeId) {
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const key=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[‐‑–—]/g,'-').trim().replace(/\s+/g,' ');
+ const text=x=>typeof x==='string'?x.trim():'';
+ const vals=(w,k)=>Array.isArray(w[k])?w[k].filter(v=>typeof v==='string'&&v.trim()):[];
+ const subs=w=>{const a=Array.isArray(w.subjects)&&w.subjects.length?w.subjects:[w.subject||'FAR'];return [...new Set(a.filter(v=>['FAR','REG','AUD','TCP'].includes(v)))];};
+ const append=(w,k,v)=>{if(v&&!vals(w,k).includes(v))w[k]=[...vals(w,k),v];};
+ const next=clone(words), map=new Map(), original=new Set(), ambiguous=new Set(), updated=new Set(), added=new Set(), primary=new Map();
+ for(const w of next){const k=key(w.term);if(map.has(k))ambiguous.add(k);else map.set(k,w);original.add(k);}
+ const diffs=[],status=[];let dupes=0,invalid=0,skipped=0,collisions=0;
+ rows.forEach((w,i)=>{
+  const k=key(w.term),cur=map.get(k),isExisting=original.has(k);
+  diffs[i]=[];
+  if(!k||!text(w.ja)||text(w.term).length>120||text(w.ja).length>180){status[i]='invalid';invalid++;return;}
+  if(ambiguous.has(k)){status[i]='ambiguous';collisions++;return;}
+  if((mode==='update'&&!isExisting)||(mode==='new'&&isExisting)){status[i]='skip';skipped++;return;}
+  const source=[...new Set([...vals(w,'sources'),text(batch)].filter(Boolean))];
+  const section=text(w.section);
+  if(!cur){
+   status[i]='new';
+   if(!w.selected)return;
+   const fresh={id:makeId(i),term:text(w.term),ja:text(w.ja),note:text(w.note),example:text(w.example),translation:text(w.translation),section:section||'追加した単語',category:'追加',subjects:subs(w),sources:source,flagged:false};
+   next.push(fresh);map.set(k,fresh);added.add(k);return;
   }
-  return 'linked';
+  const oldExample=[text(cur.example),text(cur.translation)].filter(Boolean).join('\n');
+  const incomingExample=text(w.example)?[text(w.example),text(w.translation)].filter(Boolean).join('\n'):'';
+  const base={meanings:text(cur.ja),notes:text(cur.note),examples:oldExample,sections:text(cur.section),sources:text(cur.source)};
+  const incoming={meanings:[text(w.ja)],notes:[text(w.note)],examples:[incomingExample],sections:section&&section!=='追加した単語'?[section]:[],sources:source};
+  const missing=subs(w).filter(v=>!subs(cur).includes(v));
+  for(const [field,list] of Object.entries(incoming))for(const value of list){
+   if(!value||value===base[field]||vals(cur,field).includes(value))continue;
+   diffs[i].push({key:field,value,old:[base[field],...vals(cur,field)].filter(Boolean).join(' ／ ')});
+  }
+  if(!missing.length&&!diffs[i].length){status[i]='duplicate';dupes++;return;}
+  status[i]='linked';
+  if(!w.selected)return;
+  const selected=diffs[i].filter(d=>w.choices?.[JSON.stringify([d.key,d.value])]??true);
+  if(!missing.length&&!selected.length)return;
+  if(missing.length)cur.subjects=[...subs(cur),...missing];
+  if(!primary.has(k))primary.set(k,new Set());
+  const changed=primary.get(k);
+  for(const d of selected){
+   const field=d.key;
+   if(isExisting&&!changed.has(field)&&['meanings','notes','examples'].includes(field)){
+    append(cur,field,base[field]);
+    if(field==='meanings')cur.ja=d.value;
+    if(field==='notes')cur.note=d.value;
+    if(field==='examples'){cur.example=text(w.example);cur.translation=text(w.translation);}
+    changed.add(field);
+   }else append(cur,field,d.value);
+  }
+  if(isExisting)updated.add(k);
  });
- return {status,diffs,ready,linked,dupes,invalid};
+ return {words:next,status,diffs,ready:added.size,linked:updated.size,dupes,invalid,skipped,collisions};
 }
-function chosenDetail(w,d){return w.choices?.[JSON.stringify([d.key,d.value])]??(d.key==='sources')}
+function aiMeta(){
+ return planAiImport(db.words,aiCandidates,aiImportMode,batchSource,i=>'preview-'+i);
+}
+function chosenDetail(w,d){return w.choices?.[JSON.stringify([d.key,d.value])]??true}
 function selectAllImportDetails(rows,meta){
  let selected=0;
  rows.forEach((w,i)=>{
@@ -814,7 +852,7 @@ function selectAllImportDetails(rows,meta){
   w.choices||={};
   for(const d of diffs){
    const key=JSON.stringify([d.key,d.value]);
-   if(!wasSelected||!(w.choices[key]??(d.key==='sources')))selected++;
+   if(!wasSelected||!(w.choices[key]??true))selected++;
    w.choices[key]=true;
   }
   w.selected=true;
@@ -822,14 +860,14 @@ function selectAllImportDetails(rows,meta){
  return selected;
 }
 function diffFields(w,i,diffs){
- return diffs.map((d,j)=>`<label class="diff-field"><input type="checkbox" data-diff-row="${i}" data-diff-item="${j}" ${chosenDetail(w,d)?'checked':''}><span><b>${detailLabels[d.key]}を追加</b><small>既存　${esc(d.old||'未登録')}</small><small>今回　${esc(d.value)}</small></span></label>`).join('');
+ return diffs.map((d,j)=>`<label class="diff-field"><input type="checkbox" data-diff-row="${i}" data-diff-item="${j}" ${chosenDetail(w,d)?'checked':''}><span><b>${detailLabels[d.key]}を反映</b><small>既存　${esc(d.old||'未登録')}</small><small>今回　${esc(d.value)}</small></span></label>`).join('');
 }
 function aiPreviewHtml(){
  if(!aiCandidates.length)return '';
  const m=aiMeta();const total=m.ready+m.linked;
  const detailCount=m.diffs.reduce((sum,ds,i)=>sum+(m.status[i]==='linked'?ds.length:0),0);
  const pendingDetails=m.diffs.reduce((sum,ds,i)=>sum+(m.status[i]==='linked'?ds.filter(d=>!aiCandidates[i].selected||!chosenDetail(aiCandidates[i],d)).length:0),0);
- return `<div style="margin-top:19px;border-top:1px solid #e3eaf4;padding-top:16px"><div class="title-row"><h2>登録前の確認</h2><button type="button" class="btn small secondary" id="ai-clear">やり直す</button></div><div class="ai-summary"><span class="ai-count">抽出 ${aiCandidates.length}語</span><span class="ai-count eligible">新規 ${m.ready}語</span><span class="ai-count eligible">既存カード更新 ${m.linked}件</span><span class="ai-count dupe">重複 ${m.dupes}件</span>${m.invalid?`<span class="ai-count">要確認 ${m.invalid}語</span>`:''}</div><p class="subtitle">英単語・日本語訳・関連科目を確認してください。複数科目の用語には同じカードを使用します。</p>${detailCount?`<div class="fieldgroup" style="margin:12px 0"><button type="button" class="btn secondary full" id="ai-select-all-details" ${pendingDetails?'':'disabled'}>${pendingDetails?'追加情報をすべて選択（残り '+pendingDetails+'件）':'✓ 追加情報をすべて選択済み'}</button><p class="subtitle" style="margin:6px 0 0" aria-live="polite">別の意味・補足・英文例と訳・出典を一括選択。必要な項目だけ個別に解除できます。</p></div>`:''}<div class="ai-preview-list">${aiCandidates.map((w,i)=>{const st=m.status[i],disabled=st==='duplicate'||st==='invalid';return `<div class="ai-preview-row"><div class="ai-row-head"><label class="ai-check"><input type="checkbox" aria-label="${i+1}番を登録する" data-ai-index="${i}" data-ai-field="selected" ${w.selected&&!disabled?'checked':''} ${disabled?'disabled':''}><span>${i+1}番の単語</span></label><span class="tag ${disabled?'weak':''}">${({new:'新規',linked:'既存カード',duplicate:'登録済み',invalid:'要確認'})[st]}</span></div><div class="ai-row-fields"><label>英単語<input class="field" data-ai-index="${i}" data-ai-field="term" value="${esc(w.term)}" maxlength="120"></label><label>日本語訳<input class="field" data-ai-index="${i}" data-ai-field="ja" value="${esc(w.ja)}" maxlength="180"></label></div><div class="fieldgroup" style="margin-top:8px"><label class="field-label">関連科目</label><div class="subject-checks">${['FAR','REG','AUD','TCP'].map(k=>`<label><input type="checkbox" data-ai-index="${i}" data-ai-subject="${k}" ${getSubjects(w).includes(k)?'checked':''}> ${k}</label>`).join('')}</div></div>${diffFields(w,i,m.diffs[i])}<details style="margin-top:7px"><summary style="font-size:12px;color:#657996">補足・英文例・訳を編集</summary><div class="ai-row-note"><label class="field-label">補足<input class="field" data-ai-index="${i}" data-ai-field="note" value="${esc(w.note)}" maxlength="250"></label><label class="field-label">英文例<input class="field" data-ai-index="${i}" data-ai-field="example" value="${esc(w.example)}" maxlength="280"></label><label class="field-label">例文訳<input class="field" data-ai-index="${i}" data-ai-field="translation" value="${esc(w.translation)}" maxlength="280"></label></div></details></div>`}).join('')}</div><div class="ai-import-actions"><button type="button" class="btn success" id="ai-save" ${total?'':'disabled'}>✓ ${total}件をまとめて登録</button></div><p class="subtitle" style="margin-top:9px">既存カードにはチェックした内容を追記します。出典は初期選択です。追加情報は上のボタンで全選択できます。</p></div>`
+ return `<div style="margin-top:19px;border-top:1px solid #e3eaf4;padding-top:16px"><div class="title-row"><h2>登録前の確認</h2><button type="button" class="btn small secondary" id="ai-clear">やり直す</button></div><div class="ai-summary"><span class="ai-count">抽出 ${aiCandidates.length}語</span><span class="ai-count eligible">新規 ${m.ready}語</span><span class="ai-count eligible">既存カード更新 ${m.linked}語</span><span class="ai-count dupe">変更なし ${m.dupes}件</span>${m.skipped?`<span class="ai-count">対象外 ${m.skipped}件</span>`:''}${m.collisions?`<span class="ai-count dupe">既存重複・要確認 ${m.collisions}件</span>`:''}${m.invalid?`<span class="ai-count">要確認 ${m.invalid}語</span>`:''}</div><p class="subtitle">英単語・日本語訳・関連科目を確認してください。複数科目の用語には同じカードを使用します。</p>${detailCount?`<div class="fieldgroup" style="margin:12px 0"><button type="button" class="btn secondary full" id="ai-select-all-details" ${pendingDetails?'':'disabled'}>${pendingDetails?'追加情報をすべて選択（残り '+pendingDetails+'件）':'✓ 追加情報をすべて選択済み'}</button><p class="subtitle" style="margin:6px 0 0" aria-live="polite">別の意味・補足・英文例と訳・出典を一括選択。必要な項目だけ個別に解除できます。</p></div>`:''}<div class="ai-preview-list">${aiCandidates.map((w,i)=>{const st=m.status[i],disabled=['duplicate','invalid','skip','ambiguous'].includes(st);return `<div class="ai-preview-row"><div class="ai-row-head"><label class="ai-check"><input type="checkbox" aria-label="${i+1}番を登録する" data-ai-index="${i}" data-ai-field="selected" ${w.selected&&!disabled?'checked':''} ${disabled?'disabled':''}><span>${i+1}番の単語</span></label><span class="tag ${disabled?'weak':''}">${({new:'新規',linked:'既存カード',duplicate:'変更なし',invalid:'要確認',skip:'対象外',ambiguous:'既存重複・要確認'})[st]}</span></div><div class="ai-row-fields"><label>英単語<input class="field" data-ai-index="${i}" data-ai-field="term" value="${esc(w.term)}" maxlength="120"></label><label>日本語訳<input class="field" data-ai-index="${i}" data-ai-field="ja" value="${esc(w.ja)}" maxlength="180"></label></div><div class="fieldgroup" style="margin-top:8px"><label class="field-label">関連科目</label><div class="subject-checks">${['FAR','REG','AUD','TCP'].map(k=>`<label><input type="checkbox" data-ai-index="${i}" data-ai-subject="${k}" ${getSubjects(w).includes(k)?'checked':''}> ${k}</label>`).join('')}</div></div>${diffFields(w,i,m.diffs[i])}<details style="margin-top:7px"><summary style="font-size:12px;color:#657996">補足・英文例・訳を編集</summary><div class="ai-row-note"><label class="field-label">補足<input class="field" data-ai-index="${i}" data-ai-field="note" value="${esc(w.note)}" maxlength="250"></label><label class="field-label">英文例<input class="field" data-ai-index="${i}" data-ai-field="example" value="${esc(w.example)}" maxlength="280"></label><label class="field-label">例文訳<input class="field" data-ai-index="${i}" data-ai-field="translation" value="${esc(w.translation)}" maxlength="280"></label></div></details></div>`}).join('')}</div><div class="ai-import-actions"><button type="button" class="btn success" id="ai-save" ${total?'':'disabled'}>✓ ${total}語を反映</button></div><p class="subtitle" style="margin-top:9px">既存カードの選択した語義・補足・例文を更新し、以前の内容を詳細に保持します。全項目は初期選択済みです。</p></div>`
 }
 function aiPreviewRefresh(){const node=$('ai-preview');if(node)node.innerHTML=aiPreviewHtml()}
 function aiParse(raw){
@@ -837,28 +875,20 @@ function aiParse(raw){
   const rows=aiNormalize(raw);
   aiCandidates=rows;
   const m=aiMeta();
-  rows.forEach((w,i)=>{if(['duplicate','invalid'].includes(m.status[i]))w.selected=false});
+  // Keep selection across import-mode changes; ineligible rows are blocked by the planner.
   aiPreviewRefresh();
   if($('ai-feedback'))$('ai-feedback').innerHTML=`<div class="alert">${rows.length}語を読み取りました。科目・日本語訳を確認して登録してください。</div>`
  }catch(e){aiCandidates=[];aiPreviewRefresh();if($('ai-feedback'))$('ai-feedback').innerHTML=`<div class="alert error">${esc(e.message)}</div>`}
 }
 function aiSave(){
- const m=aiMeta();let added=0,linked=0;
- aiCandidates.forEach((w,i)=>{
-  if(!w.selected||!['new','linked'].includes(m.status[i]))return;
-  const existing=db.words.find(x=>norm(x.term)===norm(w.term)),subs=getSubjects(w);
-  if(existing){
-   const before=new Set(getSubjects(existing));
-   subs.forEach(x=>before.add(x));
-   const chosen=m.diffs[i].filter(d=>chosenDetail(w,d));
-   if(before.size===getSubjects(existing).length&&!chosen.length)return;
-   existing.subjects=[...before];chosen.forEach(d=>appendDetail(existing,d.key,d.value));linked++;
-  }else{
-   db.words.push({id:'custom-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,8),sources:incomingDetails(w).sources,term:w.term.trim(),ja:w.ja.trim(),note:w.note.trim(),example:w.example.trim(),translation:w.translation.trim(),section:w.section,category:'追加',subjects:subs,flagged:false});added++;
-  }
- });
- if(!added&&!linked)return toast('追加できる単語・科目がありません',true);
- save();saveStudySession();aiCandidates=[];aiDraft='';batchSource='';render();toast('新規 '+added+'語、既存カード更新 '+linked+'件／合計 '+db.words.length+'語');
+ const m=planAiImport(db.words,aiCandidates,aiImportMode,batchSource,i=>'custom-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,8));
+ if(!m.ready&&!m.linked)return toast('追加・更新できる単語がありません',true);
+ const previous=db.words;
+ db.words=m.words;
+ save();
+ if(!hasStorage){db.words=previous;return toast('保存できませんでした。元の単語データを維持しました。',true)}
+ saveStudySession();aiCandidates=[];aiDraft='';batchSource='';render();
+ toast('新規 '+m.ready+'語、既存カード更新 '+m.linked+'語／合計 '+db.words.length+'語');
 }
 async function aiFile(file){try{if(file.size>1500000)throw Error('ファイルは1.5MB以内にしてください');const raw=await file.text();aiDraft=raw;const f=$('ai-paste');if(f)f.value=raw;aiParse(raw)}catch(e){toast(e.message,true)}}
 function aiPromptText(selection=false){
@@ -1056,9 +1086,10 @@ document.addEventListener('click',e=>{const pronunciation=e.target.closest('[dat
  }if(e.target.closest('#resume-study')){tab='study';render(false);$('flashcard')?.scrollIntoView({block:'center'});return}const subjectButton=e.target.closest('[data-subject]');if(subjectButton){switchStudyContext(subjectButton.dataset.subject,mode);importSubject=activeSubject==='ALL'?'FAR':activeSubject;render(false);return}const nav=e.target.closest('[data-nav]');if(nav){saveStudySession();tab=nav.dataset.nav;editingId=null;render(false);window.scrollTo(0,0);return}const modeBtn=e.target.closest('[data-mode]');if(modeBtn){switchStudyContext(activeSubject,modeBtn.dataset.mode);render();return}const dirBtn=e.target.closest('[data-direction]');if(dirBtn){direction=dirBtn.dataset.direction;session.flipped=false;saveStudySession();render();return}if(e.target.closest('#flashcard')||e.target.closest('#reveal')){flip();return}const rating=e.target.closest('[data-grade]');if(rating){if(session.flipped)grade(rating.dataset.grade);return}if(e.target.closest('#skip')){const w=currentWord();if(w&&db.progress[w.id]){session.autoSeen||={};session.autoSeen[w.id]=db.progress[w.id].due}next();return}if(e.target.closest('#prev')){moveStudy(-1);return}if(e.target.closest('#restart')||e.target.closest('#retry')){if(e.target.closest('#restart')&&session.index>0&&!confirm('出題セットを最初から作り直しますか？ 学習履歴は残ります。'))return;restart();render();return}if(e.target.closest('#toggle-star')){const w=currentWord();if(w){w.flagged=!w.flagged;save();render();toast(w.flagged?'重点単語に追加':'重点設定を解除')}return}const star=e.target.closest('[data-star]');if(star){const w=db.words.find(x=>x.id===star.dataset.star);if(w){w.flagged=!w.flagged;save();updateLibrary()}return}const edit=e.target.closest('[data-edit]');if(edit){editingId=edit.dataset.edit;tab='add';render(false);window.scrollTo(0,0);return}const del=e.target.closest('[data-delete]');if(del){const w=db.words.find(x=>x.id===del.dataset.delete);if(w?.id.startsWith('custom-')&&confirm('この単語を削除しますか？')){db.words=db.words.filter(x=>x.id!==w.id);delete db.progress[w.id];save();reconcileStudySession();saveStudySession();renderSubjectBar();updateLibrary()}return}if(e.target.closest('#more')){visibleLimit+=50;updateLibrary();return}if(e.target.closest('#cancel-edit')){editingId=null;render();return}if(e.target.closest('#ai-copy-selection')){copyAI(true);return}if(e.target.closest('#ai-copy')){copyAI();return}if(e.target.closest('#ai-file-btn')){$('ai-file')?.click();return}if(e.target.closest('#ai-parse')){aiDraft=$('ai-paste').value;aiParse(aiDraft);return}if(e.target.closest('#ai-clear')){aiCandidates=[];aiDraft='';if($('ai-paste'))$('ai-paste').value='';if($('ai-feedback'))$('ai-feedback').innerHTML='';aiPreviewRefresh();return}if(e.target.closest('#ai-select-all-details')){const n=selectAllImportDetails(aiCandidates,aiMeta());aiPreviewRefresh();if(n)toast('追加情報を '+n+'件 選択しました');return}if(e.target.closest('#ai-save')){aiSave();return}if(e.target.closest('#bulk-add')){bulkAdd();return}if(e.target.closest('#sync-copy')){syncCopy();return}if(e.target.closest('#sync-merge')){syncMerge();return}if(e.target.closest('#export')){exportData();return}if(e.target.closest('#importBtn')){$('importFile').click();return}if(e.target.closest('#resetProgress')){if(confirm('学習の判定と復習予定をすべて削除しますか？単語と重点設定は残ります。')){db.progress={};save();restart();render();toast('学習判定をリセットしました')}return}});
 document.addEventListener('input',e=>{if(e.target.id==='ai-prompt-pages'){aiPromptPages=e.target.value}if(e.target.id==='batch-source'){batchSource=e.target.value;aiPreviewRefresh()}if(e.target.id==='search'){search=e.target.value;visibleLimit=40;updateLibrary()}if(e.target.id==='ai-paste'){aiDraft=e.target.value}if(e.target.matches('[data-ai-index][data-ai-field]')&&e.target.dataset.aiField!=='selected'){const row=aiCandidates[Number(e.target.dataset.aiIndex)];if(row)row[e.target.dataset.aiField]=e.target.value}});
 document.addEventListener('change',e=>{if(e.target.id==='review-source'&&e.target.value){switchStudyContext(activeSubject,'source',e.target.value);tab='study';if(!currentWord())restart();render(false);return}
+ if(e.target.id==='ai-import-mode'){aiImportMode=e.target.value;aiPreviewRefresh();return}
  if(e.target.matches('[data-diff-row]')){
   const i=Number(e.target.dataset.diffRow),d=aiMeta().diffs[i][Number(e.target.dataset.diffItem)],w=aiCandidates[i];
-  w.choices||={};w.choices[JSON.stringify([d.key,d.value])]=e.target.checked;w.selected=true;aiPreviewRefresh();return
+  if(!w||!d)return;w.choices||={};w.choices[JSON.stringify([d.key,d.value])]=e.target.checked;w.selected=true;aiPreviewRefresh();return
  }
  if(e.target.id==='cpa-minutes'){db.studyMinutes=Number(e.target.value);save();if(mode==='priority')restart();render();return}if(e.target.id==='fsrs-retention'){const v=Number(e.target.value);if([.85,.9,.95].includes(v)){retention=v;try{localStorage.setItem(RETENTION_KEY,String(v))}catch(e){}render();toast('目標保持率を変更しました。次回判定から適用')}return}if(e.target.id==='speechRate'){const next=Number(e.target.value);if([0.65,0.85,1].includes(next)){speechRate=next;try{localStorage.setItem(SPEECH_RATE_KEY,String(next))}catch(e){};return}}if(e.target.id==='filter'){filter=e.target.value;visibleLimit=40;updateLibrary()}if(e.target.id==='ai-default-subject'){importSubject=e.target.value;if(aiCandidates.length){aiCandidates.forEach(w=>{if(!w.explicitSubject)w.subjects=[importSubject]});aiPreviewRefresh()}}if(e.target.matches('[data-ai-index][data-ai-subject]')){const w=aiCandidates[Number(e.target.dataset.aiIndex)];if(w){const selected=new Set(getSubjects(w));if(e.target.checked)selected.add(e.target.dataset.aiSubject);else selected.delete(e.target.dataset.aiSubject);if(!selected.size){e.target.checked=true;return}w.subjects=[...selected];w.selected=true;w.explicitSubject=true;aiPreviewRefresh()}}if(e.target.id==='studyModeSelect'){switchStudyContext(activeSubject,e.target.value);render()}if(e.target.id==='directionSelect'){direction=e.target.value;session.flipped=false;saveStudySession();render()}if(e.target.id==='importFile'&&e.target.files?.[0])importData(e.target.files[0]);if(e.target.id==='ai-file'&&e.target.files?.[0]){aiFile(e.target.files[0]);e.target.value=''}if(e.target.matches('[data-ai-index][data-ai-field]')){const row=aiCandidates[Number(e.target.dataset.aiIndex)];if(row){if(e.target.dataset.aiField==='selected')row.selected=e.target.checked;else{row[e.target.dataset.aiField]=e.target.value;const m=aiMeta();if(['new','linked'].includes(m.status[Number(e.target.dataset.aiIndex)]))row.selected=true}aiPreviewRefresh()}}});
 document.addEventListener('submit',e=>{if(e.target.id==='wordform')wordSave(e)});
