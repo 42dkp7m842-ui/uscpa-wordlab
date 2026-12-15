@@ -735,9 +735,11 @@ function parseCompleteAIJSON(content){
  return all;
 }
 function aiNormalize(raw){
- const content=String(raw||'').replace(/^\uFEFF/,'').trim();
+ let content=String(raw||'').replace(/^\uFEFF/,'').trim();
  if(!content)throw Error('AIの抽出結果を貼り付けてください');
  if(new Blob([content]).size>1500000)throw Error('データは1.5MB以内にしてください');
+ const tableFence=content.match(/^```(?:csv|tsv|text)?[ \t]*\r?\n([\s\S]*?)\r?\n?```$/i);
+ if(tableFence&&!/^\s*[\[{]/.test(tableFence[1]))content=tableFence[1].trim();
  const entries=parseCompleteAIJSON(content);
  if(entries){
   const rows=entries.map(aiConvert);
