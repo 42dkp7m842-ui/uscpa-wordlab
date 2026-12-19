@@ -395,7 +395,7 @@ function renderToeicLevels(){
 }
 function renderSubjectBar(){
  const subjects=['ALL','FAR','REG','AUD','TCP','TOEIC','GENERAL'];
- const names={ALL:'全科目',FAR:'財務会計',REG:'税務・法律',AUD:'監査',TCP:'税務計画',TOEIC:'英単語',GENERAL:'GENERAL & BUSINESS'};
+ const names={ALL:'全科目',FAR:'財務会計',REG:'税務・法律',AUD:'監査',TCP:'税務計画',TOEIC:'金のフレーズ',GENERAL:'GENERAL & BUSINESS'};
  const available=GeneralWords.active(db);const counts=Object.fromEntries(subjects.map(k=>[k,k==='ALL'?available.length:available.filter(w=>getSubjects(w).includes(k)&& (k!=='GENERAL'||GeneralWords.onlyGeneral(w))).length]));
  $('subjectbar').innerHTML=subjects.map(k=>`<button type="button" data-subject="${k}" class="subject-pill ${activeSubject===k?'active':''}" aria-pressed="${activeSubject===k}"><b>${k==='ALL'?'ALL':k}</b><span>${names[k]}</span><em>${counts[k]}語</em></button>`).join('');
 }
