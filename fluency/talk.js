@@ -1,3 +1,6 @@
+import {settings,picture,emphasis} from './illustrations.js';
+import {canTime,createTimer,latencyPanel,inspectClip,chart} from './speech.js';
+import {checkText,localSpeech,createDictation} from './speaking-tools.js';
 import {topics} from './scenes.js';
 import {localDay} from './measurement.js';
 
@@ -8,10 +11,11 @@ import {plan,schedule,roadmap,isTrial} from './roadmap.js';
 import {variations} from './variation.js';
 export {plan,schedule};
 const button=(key,label,primary=false)=>'<button type="button" data-talk="'+key+'" class="'+(primary?'primary':'')+'">'+label+'</button>';
-const say=(key,label='Listen')=>button('hear-'+key,'▶︎ '+label);
+const say=(key,label='Listen')=>button('hear-'+key,'<span aria-hidden="true" class="listen-icon"></span>'+label);
 const en=t=>'<p class="talk-en" lang="en">'+t+'</p>';
 const countFor=m=>Math.max(1,Math.floor(m/5));
 export function createTalk({state,save,esc,note,navigate}){
+  const timer=createTimer(),dictation=createDictation();
   const data=()=>state.conversation??={records:{},log:[],minutes:10,session:null};
   const active=()=>data().session;
   const due=()=>plan(data().records,countFor(data().minutes));
@@ -21,15 +25,19 @@ export function createTalk({state,save,esc,note,navigate}){
     const n=s?s.ids.length:p.ids.length;
     const blind=s?s.blind&&s.step===0:isTrial(d.records[t.id]);
     const status=s?.step===5?'結果を確認':s?'途中から · '+(Number(s.i)+1)+' / '+n+' テーマ':n+' テーマ · 復習 '+Math.min(p.due,n)+' / 新規 '+Math.max(0,n-p.due);
+    const sceneIndex=s?.step===5?s.practice:((d.records[t.id]?.count||0)*2+(s?.step>=2?1:0))%3;
+    const moment=blind||(s?.blind&&s.step===1)?null:settings[t.id][sceneIndex]?.[0];
     return '<section class="talk-start"><div class="talk-top"><b>今日の英会話</b>'+
       (s?'':'<select id="talk-time" aria-label="英会話の目安時間">'+[5,10,15,20].map(x=>'<option value="'+x+'" '+(x===d.minutes?'selected':'')+'>約 '+x+' 分</option>').join('')+'</select>')+
-      '</div><h2>'+(blind?'A new situation':t.name)+'</h2><p>'+status+'　·　復習待ち '+p.due+' 件</p>'+button('begin',s?.step===5?'結果を見る':s?'英会話を再開':'会話を始める　→',true)+'</section>';
+      '</div><div class="talk-preview">'+picture(moment,true)+'<div><h2>'+(blind?'A new situation':t.name)+'</h2><p>'+status+'</p></div></div>'+
+      button('begin',s?.step===5?'結果を見る':s?'英会話を再開':'会話を始める　→',true)+
+      '<div class="talk-prefs"><label><input type="checkbox" id="hear-first" '+(d.audioFirst?'checked':'')+'> 音声から始める</label><span>復習待ち '+p.due+' 件</span></div></section>';
   }
   function stats(days){
     const logs=data().log.filter(x=>x.at>=Date.now()-days*86400000);
     const later=logs.filter(x=>x.review),trials=logs.filter(x=>x.blind);
     const fraction=(arr,k)=>arr.length?arr.filter(x=>x[k]===2).length+' / '+arr.length:'—';
-    return '<section class="talk-stats"><h2>英会話の振り返り</h2><p class="sub">全レベル共通 · 直近'+days+'日 · 自己評価</p><div class="talk-pair"><div>復習の最初に自力で返せた<strong>'+fraction(later,'first')+'</strong></div><div>応用の2往復を自力で話せた<strong>'+fraction(logs,'second')+'</strong></div></div><p>初見の一言に自力で返せた　'+fraction(trials,'first')+'</p><button data-a="page" data-v="road">会話の到達目安を見る →</button>'+
+    return '<section class="talk-stats"><h2>英会話の振り返り</h2><p class="sub">全レベル共通 · 直近'+days+'日 · 自己評価</p><div class="talk-pair"><div>復習の最初に自力で返せた<strong>'+fraction(later,'first')+'</strong></div><div>応用の2往復を自力で話せた<strong>'+fraction(logs,'second')+'</strong></div></div><p>初見の一言に自力で返せた　'+fraction(trials,'first')+'</p>'+latencyPanel(logs)+'<button data-a="page" data-v="road">会話の到達目安を見る →</button>'+
       (logs.length?'<details><summary>最近の記録</summary>'+logs.slice(-15).reverse().map(x=>'<p>'+localDay(x.at)+'　'+(byId.get(x.id)?.title||'会話')+(x.blind?' · 初見':'')+'<br><small>最初　'+grades[x.first]+' ／ 応用　'+grades[x.second]+'</small></p>').join('')+'</details>':'')+'</section>';
   }
   function round(){
@@ -43,14 +51,14 @@ export function createTalk({state,save,esc,note,navigate}){
   function gradeRow(hint){
     return '<div class="talk-grade">'+grades.map((g,i)=>hint&&i===2?'':button('grade-'+i,g,i===2)).join('')+'</div>'+(hint?'<small>You used a hint. Try without it next time.</small>':'');
   }
-  function context(c){
+  function context(c,shot){
     if(!c.strip)return '<small>'+c.place+'</small><h3>'+c.context+'</h3>';
     const pictures=c.strip.split('|').map(x=>{
       const [icon,...label]=x.split(' ');
       return '<div><span aria-hidden="true">'+icon+'</span>'+label.join(' ')+'</div>';
     }).join('<i aria-hidden="true">→</i>');
-    return '<small>'+c.place+'</small><div class="talk-strip">'+pictures+'</div><h3>'+c.context+'</h3>'+
-      '<details '+(state.help==='ja'?'open':'')+'><summary>More in English</summary><p>'+c.easy+'</p>'+say('easy')+
+    return '<small>'+c.place+'</small>'+picture(shot)+'<h3>'+c.context+'</h3>'+
+      '<details '+(state.help==='ja'?'open':'')+'><summary>More in English</summary><div class="talk-strip">'+pictures+'</div><p>'+c.easy+'</p>'+say('easy')+
       '<details '+(state.help==='ja'?'open':'')+'><summary>日本語</summary>'+c.goal+'</details></details>';
   }
   function tone(t){
@@ -63,8 +71,30 @@ export function createTalk({state,save,esc,note,navigate}){
     return '<div class="talk-meaning"><strong>'+c.phrase+'</strong><p>'+c.meaning+'</p>'+say('meaning','Listen')+
       '<p>'+t.guide+'</p><details><summary>日本語</summary>'+t.tip+'</details></div>';
   }
-  function example(line,reply,key,recorded){
-    return '<div class="talk-sample"><small lang="en">'+line+'</small>'+en(reply)+say(key,'Listen')+' '+say(key+'-slow','Slow')+(clips.has(recorded)?'<div class="talk-playback">Your recording<audio controls src="'+esc(clips.get(recorded))+'"></audio></div>':'')+'</div>';
+  function example(line,reply,key,recorded,focus){
+    const clip=clips.get(recorded);
+    const model='<p lang="en" class="talk-en">'+emphasis(reply,focus,esc)+'</p>';
+    return '<div class="talk-sample"><small lang="en">'+esc(line)+'</small>'+model+
+      (focus?'<div class="stress-tip">Try a little more stress on the underlined words.</div>':'')+
+      say(key,'Listen')+' '+say(key+'-slow','Slow')+
+      (clip?'<div class="talk-playback">Your recording<audio controls src="'+esc(clip.url)+'"></audio><div data-profile="'+recorded+'"></div></div>':'')+
+      '<details class="echo"><summary>Repeat &amp; check</summary><p>Say the model. Use your keyboard’s English dictation or type what you said.</p>'+
+      '<textarea maxlength="320" lang="en" rows="2" autocomplete="off" aria-label="Your version of the example" placeholder="Your words"></textarea>'+
+      (localSpeech()?button('echoMic-'+key,'Use mic')+' ':'')+button('echo-'+key,'Compare words')+
+      '<p role="status"></p><small>Word comparison only. Dictation can make mistakes.</small></details></div>';
+  }
+  function mount(){
+    for(const el of document.querySelectorAll('[data-profile]')){
+      const item=clips.get(Number(el.dataset.profile));
+      item?.profile.then(data=>{if(el.isConnected)el.innerHTML=chart(data)});
+    }
+  }
+  function timing(s){
+    if(s.hint||!canTime())return '';
+    const ms=s.times?.[s.step];
+    return '<div class="timing">'+(ms?
+      '<span>Voice detected · '+(ms/1000).toFixed(1)+' s</span>'+button('untimed','Discard'):
+      button('timed','Listen &amp; time')+'<span role="status">Mic · Say your reply after the line.</span>')+'</div>';
   }
   function coach(t,c){
     const prompt='Be my conversation partner. My level is '+state.level+'. Use simple, conversational American English. Goal: '+t.name+'. Sample situation: '+c.place+' / '+c.context+' Change the people or the situation. Give me a very short scene in easy English, then speak first. Never show my reply in advance. Wait after each turn and respond to what I actually say. After three exchanges, tell me in easy English whether the meaning and tone fit. Give me one natural alternative if needed. Explain it in simpler English, then let me try again. Use Japanese only if I ask.';
@@ -72,20 +102,21 @@ export function createTalk({state,save,esc,note,navigate}){
   }
   function render(){
     if(!active())return entry();
-    const {s,t,a,b,r,blind}=round(),p=s.step,c=p<2?a:b;
+    const {s,t,a,b,r,blind,index}=round(),p=s.step,c=p<2?a:b;
+    const [shot,focus]=p<2&&blind?[]:settings[t.id][p<2?(index+2)%3:index];
     const stage=p===3?'next':'line',reply=p===3?'finish':'reply';
     let body='';
     if(p===0||p===2||p===3){
-      body=(p===3?'<small>'+c.place+'</small>':context(c))+'<div class="talk-cue">'+en(c[stage])+say(stage,'Listen')+' '+say(stage+'-slow','Slow')+'</div>'+
-        '<p>'+(p===3?'Answer out loud.':'What would you say? Say it out loud.')+'</p>'+
-        recorderControls()+
-        (s.hintAt===p?'<p class="talk-hint" lang="en">'+c[reply].split(' ').slice(0,2).join(' ')+' …</p>':button('hint','Hint'))+
+      const line=data().audioFirst?'<details class="transcript"><summary>Show text</summary>'+en(c[stage])+'</details>':en(c[stage]);
+      body=(p===3?'<small>'+c.place+'</small>':context(c,shot))+'<div class="talk-cue">'+line+say(stage,'Listen')+' '+say(stage+'-slow','Slow')+'</div>'+
+        (timing(s)||'<small>Say your reply out loud.</small>')+'<div class="turn-actions">'+recorderControls()+
+        (s.hintAt===p?'<p class="talk-hint" lang="en">'+c[reply].split(' ').slice(0,2).join(' ')+' …</p>':button('hint','Hint'))+'</div>'+
         button('advance',p===2?'Next line →':'Compare my answer',true);
     }else if(p===1){
-      body=example(a.line,a.reply,'reply',0)+explain(t,a)+'<p>Listen and repeat. Then hide the example and try again.</p>'+button('cover','Hide / show example')+
+      body=example(a.line,a.reply,'reply',0,focus)+explain(t,a)+'<p>Listen and repeat. Then hide the example and try again.</p>'+button('cover','Hide / show example')+
         '<h3>How was your first try?</h3>'+gradeRow(s.hint);
     }else{
-      body=example(b.line,b.reply,'reply',2)+example(b.next,b.finish,'finish',3)+explain(t,b)+tone(t)+'<h3>How were your two replies?</h3><p>Different words are fine. Did the meaning and tone fit? Rate the harder reply.</p>'+
+      body=example(b.line,b.reply,'reply',2,focus)+example(b.next,b.finish,'finish',3)+explain(t,b)+tone(t)+'<h3>How were your two replies?</h3><p>Different words are fine. Did the meaning and tone fit? Rate the harder reply.</p>'+
         '<label>Try again later　<select id="retry-turn"><option value="2" '+(s.hintAt===2?'selected':'')+'>First reply</option><option value="3" '+(s.hintAt===2?'':'selected')+'>Follow-up</option></select></label>'+gradeRow(s.hint)+coach(t,b);
     }
     return '<section class="talk" lang="en"><div class="talk-top"><small>'+(s.extra?'Extra practice':blind&&p===0?'First look':r?'Review':'New')+'　'+(Number(s.i)+1)+' / '+Number(s.ids.length)+'</small>'+button('leave','Pause')+'</div><progress max="5" value="'+(p+1)+'" aria-label="練習の進み具合"></progress><h2>'+steps[p]+'</h2>'+body+'</section>';
@@ -95,24 +126,29 @@ export function createTalk({state,save,esc,note,navigate}){
     const {t,id}=round(),last=data().records[id];
     return '<section class="talk" lang="en"><small>'+(Number(s.i)+1)+' / '+Number(s.ids.length)+'</small><h2>'+(done?'Practice complete':'Nice work')+'</h2><p>'+t.name+'</p><div class="talk-sample">First try · '+grades[s.first]+'<br>New situation · '+grades[s.second]+'<br>Next review · '+esc(last.due)+'</div>'+
     (Math.min(s.first,s.second)<2?'<p>Try again without looking.</p>':'')+
+    [0,2,3].map((step,i)=>s.times?.[step]?'<p>'+['First reply','New situation','Follow-up'][i]+' · '+(s.times[step]/1000).toFixed(1)+' s</p>':'').join('')+
     button('finish',done?'Done':'Next topic',true)+
+    '<button class="own-version" data-live="adapt" data-value="'+t.id+'">Make it my own →</button>'+
     '<details '+(Math.min(s.first,s.second)<2?'open':'')+'><summary>Try again · unscored</summary>'+(s.before?'<small>'+esc(s.before)+'</small>':'')+en(esc(s.retryLine))+say('retry','Listen')+'<details><summary>See example</summary>'+en(esc(s.retryAnswer))+'</details></details>'+coach(t,t.scenes[s.practice])+'</section>';
   }
   let stream,rec,clip,timeout,generation=0;
   const clips=new Map();
   function clearMedia(keep=false){
+    timer.cancel();dictation.stop();
     if(keep!==true){
-      for(const url of clips.values())URL.revokeObjectURL(url);
+      for(const item of clips.values())URL.revokeObjectURL(item.url);
       clips.clear();
     }
     generation++; clearTimeout(timeout);
     window.speechSynthesis?.cancel();
     if(rec?.state==='recording')rec.stop();
     stream?.getTracks().forEach(x=>x.stop()); stream=rec=null;
-    if(clip)URL.revokeObjectURL(clip);clip=null;
+    if(clip)URL.revokeObjectURL(clip.url);clip=null;
   }
   window.addEventListener('pagehide',clearMedia);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&rec?.state==='recording')rec.stop()});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){timer.cancel();dictation.stop();if(rec?.state==='recording')rec.stop()}
+  });
   function recorderControls(){
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return '';
     return '<div class="talk-mic">'+button('mic','Record')+'<small>30s max · Erased after rating</small><audio controls hidden></audio></div>';
@@ -132,8 +168,9 @@ export function createTalk({state,save,esc,note,navigate}){
         if(token!==generation||!el.isConnected)return;
         clearTimeout(timeout);el.textContent='Record again';
         if(!chunks.length)return note('録音が空です。もう一度お試しください。');
-        clip=URL.createObjectURL(new Blob(chunks,{type:m.mimeType||chunks[0].type}));
-        player.src=clip;player.hidden=false;
+        const blob=new Blob(chunks,{type:m.mimeType||chunks[0].type});
+        clip={url:URL.createObjectURL(blob),profile:inspectClip(blob).catch(()=>null)};
+        player.src=clip.url;player.hidden=false;
       };
       m.start(); el.textContent='● Stop';
       timeout=setTimeout(()=>{if(m.state==='recording')m.stop()},30000);
@@ -141,6 +178,7 @@ export function createTalk({state,save,esc,note,navigate}){
     finally{el.disabled=false}
   }
   function play(text,slow){
+    timer.cancel();dictation.stop();
     if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return note('この端末では音声を再生できません。');
     if(rec?.state==='recording')return note('録音を止めてから聞いてください。');
     document.querySelectorAll('.talk audio').forEach(x=>x.pause());
@@ -162,19 +200,48 @@ export function createTalk({state,save,esc,note,navigate}){
     const {a,b,id,r,v,index,blind}=round();
     if(action==='leave')return move('home');
     if(action==='mic')return mic(el);
+    if(action==='timed'){
+      if(rec?.state==='recording')return note('録音を停止してから計測してください。');
+      const step=s.step,c=step===0?a:b;
+      if(s.hint||s.times?.[step])return;
+      return timer.begin(el,c[step===3?'next':'line'],ms=>{
+        if(s!==active()||s.step!==step||s.hint)return;
+        (s.times??={})[step]=ms;save();
+        const host=el.closest('.timing');
+        if(host?.isConnected)host.outerHTML=timing(s);
+      });
+    }
+    if(action==='untimed'){
+      if(s.times)delete s.times[s.step];
+      save();el.closest('.timing').outerHTML=timing(s);return;
+    }
+    if(action.startsWith('echo')){
+      const c=s.step===1?a:b,model=c[action.split('-')[1]];
+      const host=el.closest('.echo'),field=host.querySelector('textarea'),output=host.querySelector('[role=status]');
+      const compare=value=>{output.textContent=checkText(model,value)};
+      if(action.startsWith('echoMic')){
+        document.querySelectorAll('.talk audio').forEach(x=>x.pause());
+        return dictation.start(el,field,output,compare);
+      }
+      dictation.stop();compare(field.value);return;
+    }
     if(action==='copy'){
       const area=document.querySelector('#talk-coach');
       try{await navigator.clipboard.writeText(area.value);note('指示文をコピーしました')}
       catch{area.select();note('選択した指示文をコピーしてください')}return;
     }
     if(action==='cover'){
-      const line=document.querySelector('.talk-sample .talk-en');line.hidden=!line.hidden;document.querySelector('.talk-meaning').hidden=line.hidden;return;
+      const line=document.querySelector('.talk-sample .talk-en');line.hidden=!line.hidden;document.querySelector('.talk-meaning').hidden=line.hidden;
+      const tip=document.querySelector('.stress-tip');if(tip)tip.hidden=line.hidden;
+      const echo=document.querySelector('.echo');if(echo){echo.open=false;echo.hidden=line.hidden}dictation.stop();return;
     }
     if(action.startsWith('hear-')){
       const [,key,slow]=action.split('-');
       const c=s.step<2?a:b;return play(key==='retry'?s.retryLine:key==='meaning'?c.phrase+'. '+c.meaning:['casual','polite'].includes(key)?v[key]:c[key],slow);
     }
     if(action==='hint'){
+      timer.cancel();document.querySelector('.timing')?.remove();
+      if(s.times)delete s.times[s.step];
       s.hint=true;s.hintAt=s.step;save();
       const answer=(s.step===0?a:b)[s.step===3?'finish':'reply'];
       el.textContent=answer.split(' ').slice(0,2).join(' ')+' …';el.disabled=true;return;
@@ -200,7 +267,10 @@ export function createTalk({state,save,esc,note,navigate}){
         if(!s.extra){
           d.records[id]={...r,...schedule(r,s.first,value),blindDone:blind||!!r?.blindDone,
             branches:{...r?.branches,[index]:s.branch||0}};
-          d.log.push({id,at:Date.now(),review:!!r,first:s.first,second:value,blind});
+          d.log.push({id,at:Date.now(),review:!!r,first:s.first,second:value,blind,
+            ...(s.times?.[0]?{delayMs:s.times[0]}:{}),
+            ...(s.times?.[2]?{secondMs:s.times[2]}:{}),
+            ...(s.times?.[3]?{followMs:s.times[3]}:{})});
         }
         s.practice=index;
         const follow=document.querySelector('#retry-turn')?.value!=='2';
@@ -220,5 +290,5 @@ export function createTalk({state,save,esc,note,navigate}){
   }
   function setWeek(n){if(Number.isInteger(n)&&n>=1&&n<=7){data().weekly=n;save()}}
   function setTime(n){if([5,10,15,20].includes(n)){data().minutes=n;save()}}
-  return {entry,stats,click,setTime,setWeek,road:(full,course)=>roadmap(data(),full,course),clearMedia,records:()=>data().log,render:()=>active()?.step===5?result():render()};
+  return {entry,stats,click,setTime,setWeek,mount,setAudio:on=>{data().audioFirst=on;save()},road:(full,course)=>roadmap(data(),full,course),clearMedia,records:()=>data().log,render:()=>active()?.step===5?result():render()};
 }

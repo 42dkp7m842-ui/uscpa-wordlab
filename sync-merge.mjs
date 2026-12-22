@@ -67,7 +67,13 @@ export function mergeLearning(base, local, remote, preference = 'local', scope =
       }
       return result;
     }
-    // Only vocabulary arrays have ID-keyed, order-independent records.
+    // Independent speaking cards use stable IDs. An older backup can predate
+    // the entire collection. Keep other arrays (e.g. a session queue) intact.
+    if(scope==='fluency'&&path.join('.')==='state.roleplay.cards'&&(b===missing||idArray(b))&&idArray(l)&&idArray(r)){
+      const merged=recurse(mapArray(b===missing?[]:b),mapArray(l),mapArray(r),path.concat('byId'));
+      return Object.values(merged);
+    }
+    // Vocabulary arrays also have ID-keyed, order-independent records.
     if(["words","phrases"].includes(path.at(-1))&&idArray(b)&&idArray(l)&&idArray(r)){
       const merged=recurse(mapArray(b),mapArray(l),mapArray(r),path.concat("byId"));
       return Object.values(merged);

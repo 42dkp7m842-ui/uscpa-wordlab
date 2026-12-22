@@ -358,6 +358,8 @@ window.addEventListener('compositionstart',()=>{composing=true;touch();},true);
 window.addEventListener('compositionend',()=>{composing=false;touch();},true);
 function canAutoApply(){
  if(document.visibilityState!=='visible'||composing)return false;
+ // These subpages keep the Home tab selected even mid-recording or mid-reply.
+ if(adapter.scope==='fluency'&&['talk','live','useWord','study'].includes(document.body.dataset?.page))return false;
  if(document.querySelector('dialog[open],[aria-modal="true"]'))return false;
  if(document.activeElement?.matches?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return false;
  if(!interacted)return true;

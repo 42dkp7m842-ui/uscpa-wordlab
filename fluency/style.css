@@ -142,3 +142,84 @@ body[data-page=study] #view .english{font-size:clamp(20px,4.8vw,28px);margin:14p
 #view .road>small{display:block;margin:0 0 10px;color:var(--sub)}
 .road-course button{margin:4px 8px 4px 0;font-size:14px}
 .road-course button[aria-pressed=true]{background:var(--goodBg);color:var(--good)}
+
+/* Illustrated practice and private role plays */
+.fl-scene{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:2.26;width:100%;max-width:530px;margin:10px auto 14px;border-radius:9px;background:var(--soft)}
+.fl-scene span{position:absolute;display:block;top:50%;left:50%;width:102%;aspect-ratio:2;transform:translate(-50%,-50%);background-size:300% 400%;background-repeat:no-repeat}
+.day-scene{background-image:url("./day.webp")}.work-scene{background-image:url("./work.webp")}
+.fl-scene.mini{width:104px;aspect-ratio:1.35;flex:none;margin:0;border-radius:6px}
+.fl-scene.mini span{height:104%;width:auto}
+.talk-preview,.live-recommend,.live-card,.live-card button:first-child,#view .room-link,.talk-prefs,.talk-prefs label,.timing,.turn-actions{display:flex;align-items:center;gap:12px}
+#view .talk-start{padding-bottom:6px}
+#view .talk-preview{margin-bottom:18px}
+#view .talk-preview h2{font-size:clamp(19px,4vw,25px);margin:0 0 4px}
+#view .talk-preview p{margin:0;line-height:1.5}
+.talk-prefs{font-size:13px;justify-content:space-between;color:var(--hero-sub);margin:2px 0}
+#view .talk-prefs label,#view .live-engine label{font-weight:500;gap:6px;color:inherit;cursor:pointer;margin:0;min-height:44px}
+#view #hear-first,#view #live-ai{padding:0;margin:0;width:17px;height:17px;min-height:0;accent-color:var(--accent);flex:none}
+#view .talk .transcript{color:var(--hero-ink)}
+#view .timing{gap:10px;margin:8px 0}
+.timing span,.stress-tip,.pitch small,.voice-summary small,.echo small{color:var(--sub);font-size:13px;display:block;line-height:1.5}
+.stress-tip{margin:-5px 0 10px}
+#view .timing button,#view .turn-actions button,#view .echo button{padding-inline:11px;font-size:14px;flex:none}
+#view .turn-actions{justify-content:space-between;flex-wrap:wrap;gap:4px}
+#view .turn-actions .talk-mic{max-width:100%;flex:1;min-width:180px}
+#view .turn-actions .talk-mic:has(audio:not([hidden])){flex-basis:100%}
+#view .turn-actions .talk-hint{margin:0}
+#view .turn-actions+.primary{margin-top:10px}
+#view .own-version{width:100%;margin:10px 0}
+.beat{color:var(--accent);text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:.14em}
+#view details.echo{margin:7px 0 -8px;border-top:1px solid var(--line)}
+#view details.echo[open]{padding-bottom:8px}
+#view .echo textarea,#view .live textarea{min-height:52px;padding:10px;margin:4px 0;display:block;width:100%;resize:vertical;line-height:1.5;font-size:16px;font-weight:400;overflow-wrap:anywhere}
+#view .echo [role=status]{color:var(--ink);font-weight:650;margin:8px 0}
+#view .voice-summary{padding:14px;background:var(--soft);margin-bottom:10px;border-radius:7px}
+.voice-summary strong{display:block;font-size:23px}
+.voice-row{display:grid;grid-template-columns:1fr auto;align-items:center;margin:10px 0;padding-top:6px;border-top:1px solid var(--line)}
+.voice-row small{grid-column:1/-1}
+.voice-summary small+small{margin-top:7px}
+.pitch{margin:10px 0}
+.pitch svg{color:var(--accent);display:block;width:100%;max-width:460px;margin:5px 0;background:var(--paper);border-radius:5px}
+#view .room-link{gap:11px}
+#view .room-link h2{font-size:17px;margin:0}
+#view .room-link small{display:block;font-size:12px;line-height:1.5}
+#view .room-link button{flex:none;margin-left:auto;font-size:13px;padding-inline:10px}
+#view .live{line-height:1.55;overflow-wrap:anywhere}
+.live .talk-top h2{margin:0}
+.live .talk-top button,.live-card button:last-child{flex:none}
+.live-recommend{margin:14px 0;padding:10px;border-radius:7px;background:var(--soft)}
+.live-recommend b,.live-card b,.live-card small{display:block}
+.live-card{padding:9px 0;gap:7px;border-top:1px solid var(--line)}
+#view .live-card button:first-child{flex:1;padding:3px 0;border:0;text-align:left;min-width:0;background:none}
+#view .live-card button:last-child{font-size:13px;padding-inline:9px}
+#view .live button[data-live=add],#view .live>button.primary,#scene-input>button.primary{width:100%;margin:6px 0}
+#view .live small,#view .live .minor{color:var(--sub);font-weight:400;font-size:13px}
+#view .live .talk-cue small{color:var(--hero-sub)}
+#view .live summary{min-height:44px;cursor:pointer;padding:10px 0}
+#view .live details{margin:6px 0}
+#scene-input>label,#scene-input details>label{display:block;font-weight:600;font-size:14px;margin:10px 0}
+#view .live-engine label:not([hidden]){display:flex;align-items:center}
+#view .live-engine [hidden]{display:none}
+.live-engine{margin:5px 0;color:var(--sub)}
+#view .live .pic-choice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#view .live .pic-choice label{margin:0;cursor:pointer;position:relative}
+#view .live .pic-choice input{position:absolute;top:2px;left:2px;min-height:0;width:15px;height:15px;z-index:1;accent-color:var(--accent)}
+.pic-choice .fl-scene.mini{width:100%}
+.pic-choice input:checked+.fl-scene,.pic-choice input:focus-visible+.fl-scene{outline:3px solid var(--accent);outline-offset:0}
+.live-pair{font-size:16px;margin:10px 0;display:grid;gap:8px}
+.live-pair span,.live-pair p{max-width:90%;padding:10px 14px;border-radius:10px;margin:0;white-space:pre-wrap}
+.live-pair span{justify-self:start;background:var(--soft);color:var(--ink)}
+.live-pair p{justify-self:end;background:var(--hero);color:var(--hero-ink)}
+#live-status{font-size:14px;color:var(--accent)}
+@media(min-width:700px){.talk-preview .fl-scene.mini{width:145px;aspect-ratio:1.85}.fl-scene:not(.mini){max-width:462px;margin-inline:0}}
+@media(max-width:480px){.talk-preview .fl-scene.mini{width:86px}.room-link .fl-scene.mini,.live-card .fl-scene.mini{width:64px;aspect-ratio:1.2}#view .live-card button:first-child{gap:9px;font-size:15px}#view .room-link h2{font-size:16px}#view .room-link{gap:8px}#view .live .pic-choice{grid-template-columns:repeat(3,minmax(0,1fr))}#view .talk-cue{margin-bottom:10px}}
+@media(max-width:360px){#view .room-link .fl-scene.mini{display:none}.talk-preview .fl-scene.mini{width:75px}#view .live-card button:first-child{gap:6px;font-size:14px}}
+
+.listen-icon{display:inline-block;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid currentColor;margin-right:7px}
+@media(max-width:480px){
+ #view .talk:not(.live)>.fl-scene{margin:7px 0 10px}
+ #view .talk:not(.live)>details:has(.talk-strip){margin-bottom:0}
+ #view .talk:not(.live)>.talk-cue{margin:6px 0 8px;padding:12px 14px}
+ #view .talk:not(.live)>.talk-cue .talk-en{margin:2px 0 10px}
+ #view .talk:not(.live)>.turn-actions+.primary{margin-top:8px}
+}

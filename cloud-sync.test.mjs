@@ -10,13 +10,13 @@ const original=readFileSync(new URL('./cloud-sync.mjs',import.meta.url),'utf8');
 const source=original.replace(/^import .*?;\n/,'').replace('export function capacityWarning','function capacityWarning')
  .replace(/await Promise\.all\(\[import\(base.*?\]\)/,'[firebase,firebase,firebase]');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-async function device(cloud,local,cache=new Map()){
+async function device(cloud,local,cache=new Map(),scope='uscpa'){
  local.extras??={}; // The production adapter always includes the device extras object.
  const elements=[],events={};
  let reloads=0,fail=false,calls=0,persistence='',safe=false,now=Date.now();
  class Clock extends Date{static now(){return now;}}
  const timers={};
- const app={scope:'uscpa',read:()=>structuredClone(local),validate:value=>!!value?.state,
+ const app={scope,read:()=>structuredClone(local),validate:value=>!!value?.state,
     backup:()=>structuredClone(local),apply:value=>Object.assign(local,structuredClone(value)),restore:value=>Object.assign(local,value)};
  const sdk={initializeApp:()=>({}),getAuth:()=>({authStateReady:async()=>{},currentUser:{uid}}),getFirestore:()=>({}),
     setPersistence:async(a,v)=>{persistence=v;},browserLocalPersistence:'local',signInWithEmailAndPassword:async()=>({user:{uid}}),
@@ -30,7 +30,7 @@ async function device(cloud,local,cache=new Map()){
     }};
  const doc={visibilityState:'visible',activeElement:null,head:{append(){}},body:{append(){},children:[]},
     addEventListener:(k,fn)=>events['document:'+k]=fn,
-    querySelector:selector=>safe&&selector.includes('[data-nav="progress"]')?{}:null,
+    querySelector:selector=>safe&&selector.includes(scope==='fluency'?'[data-v="home"]':'[data-nav="progress"]')?{}:null,
     createElement:tag=>{const el={tag,style:{cssText:''},append(){},remove(){},querySelectorAll:()=>[],setAttribute(){},addEventListener:(name,fn)=>{el[name]=fn;}};elements.push(el);return el;}};
  const indexedDB={open(){const req={result:{close(){},transaction(){const tx={objectStore(){return {
    put:(v,k)=>{cache.set(k,structuredClone(v));queueMicrotask(()=>tx.oncomplete());return {};},
@@ -83,6 +83,20 @@ test('changed data is sent without pressing sync and unchanged data does not tri
  assert.equal(a.calls,calls+1);assert.match(a.status(),/同期済み/);
  const b=await device(cloud,{state:{count:8}});await b.login();await b.click('同期を開始／今すぐ同期');
  assert.equal(b.local.state.count,8);
+});
+test('Fluency keeps pending updates out of a role play, recording or word drill even with Home selected',async()=>{
+ const cloud=new Map(),make=()=>device(cloud,{state:{count:1}},new Map(),'fluency');
+ const a=await make(),b=await make();
+ for(const d of [a,b]){await d.login();await d.click('同期を開始／今すぐ同期')}
+ b.events.pointerdown();b.safe(true);b.doc.body.dataset={page:'live'};
+ a.local.state.count=2;await a.click('同期を開始／今すぐ同期');
+ b.advance(46000);await b.tick(45000);
+ for(const page of ['live','talk','useWord','study']){
+   b.doc.body.dataset.page=page;b.advance(6000);await b.tick(2500);
+   assert.equal(b.reloads,0);assert.equal(b.local.state.count,1);
+ }
+ b.doc.body.dataset.page='home';b.advance(6000);await b.tick(2500);
+ assert.equal(b.local.state.count,2);assert.equal(b.reloads,1);
 });
 test('simultaneous conflicting changes remain untouched until manual review',async()=>{
  const cloud=new Map(),a=await device(cloud,{state:{count:3}});
