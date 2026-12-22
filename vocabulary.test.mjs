@@ -39,7 +39,7 @@ test('legacy IDs, user edits, unknown properties, and due dates survive repeated
 });
 
 test('new USCPA entries are unique across legacy sets and use supported subject tags', () => {
-  const html=read('./index.html');
+  const html=read('./vocabulary/bank.js');
   const existing=['BASE_WORDS','SHARED_WORDS'].flatMap(key=>JSON.parse(html.match(new RegExp('const '+key+' = (.*);'))[1]));
   const additions=runInNewContext(read('./vocabulary/cpa.js'),{window:{}});
   const all=existing.concat(additions);

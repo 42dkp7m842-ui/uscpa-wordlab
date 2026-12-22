@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
-import {mergeLearning} from './sync-merge.mjs';
+import {mergeLearning,projectForSync,withDeviceSession} from './sync-merge.mjs';
 
 const uid='mSfrjoVothZeXox5dvUahlMR5Q42';
 const original=readFileSync(new URL('./cloud-sync.mjs',import.meta.url),'utf8');
@@ -11,6 +11,7 @@ const source=original.replace(/^import .*?;\n/,'').replace('export function capa
  .replace(/await Promise\.all\(\[import\(base.*?\]\)/,'[firebase,firebase,firebase]');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 async function device(cloud,local,cache=new Map()){
+ local.extras??={}; // The production adapter always includes the device extras object.
  const elements=[],events={};
  let reloads=0,fail=false,calls=0,persistence='',safe=false,now=Date.now();
  class Clock extends Date{static now(){return now;}}
@@ -36,7 +37,7 @@ async function device(cloud,local,cache=new Map()){
    get:k=>{const read={result:cache.get(k)};queueMicrotask(()=>{read.onsuccess();tx.oncomplete();});return read;}
  };}};return tx;}}};queueMicrotask(()=>req.onsuccess());return req;}};
  const navigator={onLine:true};
- const ctx=vm.createContext({firebase:sdk,mergeLearning,navigator,window:{LearningSyncAdapter:app,addEventListener:(k,fn)=>events[k]=fn},
+ const ctx=vm.createContext({firebase:sdk,mergeLearning,projectForSync,withDeviceSession,navigator,window:{LearningSyncAdapter:app,addEventListener:(k,fn)=>events[k]=fn},
    document:doc,Date:Clock,crypto:{randomUUID},location:{reload:()=>reloads++},indexedDB,TextEncoder,confirm:()=>true,
    setInterval(fn,ms){timers[ms]=fn;}});
  vm.runInContext(source,ctx);await settle();

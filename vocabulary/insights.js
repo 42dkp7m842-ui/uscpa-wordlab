@@ -32,10 +32,11 @@ const LearningInsights = (() => {
     const count = k=>[...latest[k].values()].filter(e=>e.rating==='good').length;
     const seconds=events.filter(e=>ids.has(e.id)&&e.at>=start).reduce((sum,e)=>sum+(e.seconds||0),0);
     const rate = recent.length ? Math.round(100*recent.filter(e=>e.rating==='good').length/recent.length)+'%' : '未測定';
-    const dueDays = days.size>=7 && introduced.size ? Math.ceil(Math.max(0,goal-new Set(events.filter(e=>ids.has(e.id)).map(e=>e.id)).size)*28/introduced.size) : null;
+    const studied=new Set(events.filter(e=>ids.has(e.id)).map(e=>e.id)).size;
+    const dueDays = goal>0&&studied>=goal?0:goal>0&&days.size>=7&&introduced.size?Math.ceil((goal-studied)*28/introduced.size):null;
     return '<details class="els-report"><summary>技能別の語彙 · 運用 '+count('use')+'語 ／ 復習定着率 '+rate+'</summary><div>'+
       Object.entries(labels).map(([k,v])=>'<span>'+v+' <b>'+count(k)+'</b> 語</span>').join('')+
-      '</div><p>各技能の直近自己判定が「覚えた」の語数。運用は FLUENCY LAB の登録語で発話・作文した記録から集計。定着率は直近28日の復習で「覚えた」と答えた割合（'+recent.length+'回答）。</p><p>直近28日のカード表示時間（今回の更新以降、非表示時間を除き、1区間最大90秒）：'+Math.round(seconds/60)+'分。</p><p>全目標語に一度取り組むまでの目安：'+(dueDays===null?'判定不能（新出記録と7日以上の活動日が必要）':'約'+dueDays+'日')+'。CEFR・TOEIC換算は語彙履歴のみでは判定不能。</p></details>';
+      '</div>'+(typeof LabPractice==='undefined'?'':LabPractice.report(events,ids))+'<p>各技能の直近自己判定が「覚えた」の語数。運用は FLUENCY LAB の登録語で発話・作文した記録から集計。定着率は直近28日の復習で「覚えた」と答えた割合（'+recent.length+'回答）。</p><p>直近28日のカード表示時間（今回の更新以降、非表示時間を除き、1区間最大90秒）：'+Math.round(seconds/60)+'分。</p><p>選択範囲の全語に一度取り組むまでの目安：'+(dueDays===null?'判定不能（新出記録と7日以上の活動日が必要）':'約'+dueDays+'日')+'。CEFR・TOEIC換算は語彙履歴のみでは判定不能。</p></details>';
   }
   return {report};
 })();

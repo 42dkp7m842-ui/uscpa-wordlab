@@ -1,10 +1,10 @@
-const cacheName='uscpa-fluency-shell-v36-conversation';
-const paths=['return-nav.js','./vocabulary/english.js','./vocabulary/catalog.js','./vocabulary/cpa.js','./vocabulary/cpa-explanations.js','./vocabulary/dictionary.js','./vocabulary/cpa-sentences.js','./vocabulary/insights.js','./vocabulary/LICENSE.md','./sync-reload-guard.js','./sync-adapter.js','./sync-merge.mjs','./cloud-sync.mjs','./','./index.html','./manifest.webmanifest','./uscpa-icon-180.png','./uscpa-icon-192.png','./uscpa-icon-512.png','./bridge.js','./english-lab/','./english-lab/index.html','./english-lab/manifest.webmanifest','./english-lab/icon.svg','./fluency/','./fluency/index.html','./fluency/style.css','./fluency/app.js','./fluency/material.js','./fluency/measurement.js','./fluency/studio.js','./fluency/talk.js','./fluency/scenes.js'];
+const cacheName='uscpa-fluency-shell-v37-integrated-practice';
+const paths=['return-nav.js','./vocabulary/english.js','./vocabulary/catalog.js','./vocabulary/bank.js','./vocabulary/practice.js','./vocabulary/cpa.js','./vocabulary/cpa-explanations.js','./vocabulary/dictionary.js','./vocabulary/cpa-sentences.js','./vocabulary/insights.js','./vocabulary/LICENSE.md','./sync-reload-guard.js','./sync-adapter.js','./sync-merge.mjs','./cloud-sync.mjs','./','./index.html','./manifest.webmanifest','./uscpa-icon-180.png','./uscpa-icon-192.png','./uscpa-icon-512.png','./bridge.js','./english-lab/','./english-lab/index.html','./english-lab/sw.js','./fluency/','./fluency/index.html','./fluency/style.css','./fluency/app.js','./fluency/material.js','./fluency/measurement.js','./fluency/studio.js','./fluency/talk.js','./fluency/scenes.js','./fluency/variation.js','./fluency/plan.js','./fluency/roadmap.js'];
 const shell=new Set(paths.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(paths.map(p=>new Request(p,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('uscpa-fluency-shell-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
- const u=new URL(e.request.url);u.search='';
+ const u=new URL(e.request.url);u.search='';u.hash='';
  if(e.request.method!=='GET'||!shell.has(u.href))return;
  e.respondWith((async()=>{
   const cache=await caches.open(cacheName);

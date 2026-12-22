@@ -119,3 +119,26 @@ body[data-page=study] #view .english{font-size:clamp(20px,4.8vw,28px);margin:14p
 #view .talk .talk-mic:has(audio:not([hidden])){display:flex;margin-bottom:10px}
 #view .talk .talk-mic small{flex:1;min-width:120px}
 @media(max-width:530px){#view .talk{padding:14px}.talk progress{margin:8px 0 12px}.talk-cue{margin:6px 0 12px}.talk-cue .talk-en{margin:0 0 12px}.talk-strip{padding:8px 2px;font-size:13px}.talk-strip span{font-size:26px}#view .talk .talk-mic{width:calc(100% - 75px)}#view .talk .talk-mic:has(audio:not([hidden])){width:100%}}
+/* Conversation goals and evidence */
+#view .road{padding:16px 18px}
+#view .road .talk-top{color:var(--accent);font-size:14px}
+#view .road h2{margin:10px 0 6px;font-size:19px}
+#view .road p{font-size:14px;line-height:1.6;margin:6px 0 10px;color:var(--sub)}
+#view .road .talk-top small,#view .road .talk-top b:last-child{flex-shrink:0}
+.road .road-bar{display:flex;gap:14px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.road .road-bar progress{flex:1;width:0;min-width:0;height:8px;margin:0}
+#view .road button,.road select{min-height:44px;padding:8px 12px}
+#view .road>button{width:100%;font-size:15px}
+#view .road .road-unit,#view .road .road-course{padding:16px 0;border-top:1px solid var(--line);margin-top:12px}
+#view .road .road-unit .road-time{font-weight:600;color:var(--good)}
+#view .road summary{padding:10px 0;min-height:44px;font-weight:600;cursor:pointer}
+.road details .talk-top{padding-block:6px}
+.road .row label{font-size:14px;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.road .row{margin-bottom:6px}
+.talk-playback{margin:12px 0 0;font-size:14px}
+.talk-playback audio{display:block;max-width:100%;margin-top:6px}
+#view .talk .talk-tone .talk-en{color:var(--ink);font-size:21px}
+
+#view .road>small{display:block;margin:0 0 10px;color:var(--sub)}
+.road-course button{margin:4px 8px 4px 0;font-size:14px}
+.road-course button[aria-pressed=true]{background:var(--goodBg);color:var(--good)}
