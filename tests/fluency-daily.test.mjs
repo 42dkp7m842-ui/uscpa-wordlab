@@ -138,9 +138,9 @@ test('Japanese prompts cover all ten decks, 54 starter cards, both turn variants
 test('Daily manual, display version and offline shell agree',()=>{
   const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
   const index=read('fluency/index.html'),sw=read('sw.js');
-  assert.match(index,/今日の練習 v28/);
+  assert.match(index,/英語で会話練習 v29/);
   assert.match(index,/最初の1日　10分でここまで/);
-  assert.match(index,/style.css\?v=28/);
-  assert.match(sw,/v40-daily-guide/);
-  for(const name of ['daily','context-ja','scene-ja','first-phrases'])assert.ok(sw.includes('./fluency/'+name+'.js'));
+  assert.match(index,/style.css\?v=29/);
+  assert.match(sw,/v41-english-scenes/);
+  for(const name of ['daily','situational-english','context-ja','scene-ja','first-phrases'])assert.ok(sw.includes('./fluency/'+name+'.js'));
 });

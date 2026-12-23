@@ -359,3 +359,36 @@ body[data-page=study] #view .english{font-size:clamp(20px,4.8vw,28px);margin:14p
  #view .talk .talk-grade button,#view .cx-inner .talk-grade button{font-size:12px;padding:8px 1px}
  #view .day-guide,#view .day-map{padding:12px}
 }
+
+/* Spoken practice keeps the situation and the speaker together. */
+#view .cx-study .scene-intro h3{margin:0;font-size:19px}
+#view .talk .scene-intro h3{font-size:17px;line-height:1.42;font-weight:600;text-wrap:pretty}
+#view .talk .scene-intro small{font-size:13px;margin:0 0 4px}
+#view .talk .talk-cue .cx-audio{margin:0}
+#view .talk .talk-cue .cx-audio button{color:var(--hero-ink);border-color:var(--hero-line);background:none}
+#view .talk .easy-context,#view .talk .easy-context p{font-size:17px;line-height:1.45;font-weight:500;margin:10px 0}
+#view .talk .easy-context{border-left:3px solid var(--accent);padding-left:12px}
+#view .talk .speak-task{font-size:15px;color:var(--sub);margin:10px 0}
+.prompt-aids{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-block:8px}
+#view .cx-study .cx-inner .lang-help,#view .guided-talk .lang-help{margin:0;padding:0;border:0}
+#view .talk .lang-help[open]{flex-basis:100%}
+#view .talk .lang-help summary{color:var(--sub);font-weight:500;font-size:13px;min-height:44px;padding:10px 5px;cursor:pointer}
+#view .talk .lang-help p{margin:4px 0 10px;line-height:1.65;font-size:14px;color:var(--sub)}
+#view .talk .use-note{padding-top:11px;margin-top:12px;border-top:1px solid var(--line)}
+#view .talk .use-note p{font-size:16px;line-height:1.5;margin:0}
+#view .talk .use-note button{border:0;background:none;color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:4px 2px;min-height:44px}
+#view .cx-study .cx-inner .talk-sample{margin-bottom:5px}
+#view .cx-study .cx-inner .talk-sample .talk-en{margin:4px 0 10px}
+#view .cx-study .cx-inner .talk-sample small{color:var(--sub);font-size:15px}
+#view .talk .talk-sample .model-line .lang-help{margin-top:4px}
+#view .talk .talk-sample .echo{margin:0;border-top:1px solid var(--line)}
+#view .guided-talk .talk-meaning{margin:14px 0 12px}
+#view .talk .talk-grade button{white-space:normal;line-height:1.25}
+#view .talk .talk-meaning button{font-size:14px}
+#view .talk .talk-hint{margin:0}
+#view .guided-talk .scene-more{margin:0}
+#view .guided-talk .turn-task{margin:10px 0}
+#view .talk .prompt-aids .talk-hint{max-width:100%;overflow-wrap:anywhere}
+#view .cx .cx-inner>.primary{display:block;width:100%;margin-top:10px}
+#view .cx .cx-inner [data-course="rate"]{margin:0}
+#view .talk .talk-grade+.talk-meaning{margin-top:20px}

@@ -105,7 +105,7 @@ export function dailyHome(state) {
   const d = state.conversation || {}, records = d.records || {};
   const finished = action === 'done', studied = !!(talkDone || cardDone);
   const headline = finished ? (studied?'今日はここまで':'今日は復習待ちです') :
-    blind ? '初めての場面で返してみる' : current?.title || '短い表現を声に出す';
+    blind ? 'A new situation' : current?.name || '短い表現を声に出す';
   const order = current ? topics.indexOf(current) : -1;
   const phase = order < 0 || blind ? '会話の練習' : 'テーマ '+pad(order+1)+' / 18';
   const scene = current && !blind && !finished ? settings[current.id][((records[current.id]?.count||0)*2)%3][0] : null;
@@ -113,7 +113,7 @@ export function dailyHome(state) {
   const cardTitle = '表現を練習　'+cardDone+' / '+cardTotal+'問';
   const talkTitle = '会話で使う　'+talkDone+' / '+talkTotal+'テーマ';
   const practice = cardTotal ? row(p.talkFirst && talkTotal?2:1,cardTitle,
-    cardDone===cardTotal?'最初の答えを記録しました':(p.cardReviews?'復習'+p.cardReviews+'問を含む · ':'')+'例を聞いて、まねる',cardTime,cardDone===cardTotal,action==='card'):'';
+    cardDone===cardTotal?'最初の答えを記録しました':(p.cardReviews?'復習'+p.cardReviews+'問を含む · ':'')+'場面を見て一言返す',cardTime,cardDone===cardTotal,action==='card'):'';
   const talk = talkTotal ? row(!p.talkFirst && cardTotal?2:1,talkTitle,
     talkDone===talkTotal?'応用まで記録しました':(p.talkReviews?'復習'+p.talkReviews+'件 · ':'')+'最初の一言＋応用2往復',
     5*(talkTotal-talkDone),talkDone===talkTotal,action==='talk'):'';
@@ -129,10 +129,10 @@ export function dailyHome(state) {
     p.nextDate?'次の会話の復習は'+dateLabel(p.nextDate)+'から。':'';
   const next = finished ? (studied?'次回も「今日」を開くだけ。':'')+review :
     p.mix?'今日は別のテーマを試しましょう。苦手な会話は次回また練習できます。':
-    '言葉が出なければ、例を見てまねるだけで大丈夫。「見て言えた」で進みます。';
+    'まずは英語で一言。困ったら「日本語」を開けます。';
   const status = finished ? '直近7日で会話を練習した日　'+p.days+'日' : phase + '　残り約'+remaining+'分';
   const intro = '<section class="day-guide"><div class="day-bar"><b>今日の練習</b><div>'+time+week+'</div></div>'+
-    '<div class="day-title">'+picture(scene,true)+'<div><small>'+status+'</small><h2>'+headline+'</h2></div></div>'+
+    '<div class="day-title">'+picture(scene,true)+'<div><small>'+status+'</small><h2'+(!finished&&(current||blind)?' lang="en"':'')+'>'+headline+'</h2></div></div>'+
     '<ol class="day-steps">'+(p.talkFirst?talk+practice:practice+talk)+'</ol>'+
     (finished?'':'<button type="button" class="primary" data-a="guided">'+label+'　→</button>')+
     '<p class="day-note">'+next+'</p></section>';
@@ -149,7 +149,7 @@ export function dailyHome(state) {
     '<button data-a="page" data-v="road">目標・教材・期間を見る　→</button></section>'+
     '<details class="fl-fold day-tips"><summary>練習のコツ・音声の設定</summary>'+
     '<p>まずは週5日、1日10分。忙しい日は上の時間を5分にして会話だけでも十分です。時間は目安です。</p>'+
-    '<ol><li>日本語の場面を読み、言いたいことを一つに絞ります。</li><li>声に出してから例を聞きます。出てこなければ、すぐ例を見てまねてください。</li><li>例を隠して、曜日や相手を一つ替えてもう一度。最初の答えを自己評価します。</li></ol>'+
-    '<p>例と違う言い方でも伝われば大丈夫。録音や文字入力は任意です。</p>'+
+    '<ol><li>絵と短い英語から状況を想像します。相手の声は Listen、ゆっくり聞くときは Slow です。</li><li>一言返してから See an example を開きます。例を聞いたら、見ずにもう一度。導入表現では条件を変えて試せます。</li><li>評価は最初の返答で。出てこなければ Not yet、手助けが必要なら With help、自分の言葉で返せたら On my own です。</li></ol>'+
+    '<p>例と違う言い方でも伝われば大丈夫。録音や文字入力は任意です。日本語は各画面で開けます。表示の変更は「設定」の「日本語ヒント」から。</p>'+
     '<label><input type="checkbox" id="hear-first" '+(d.audioFirst?'checked':'')+'> 音声から始める</label></details>';
 }

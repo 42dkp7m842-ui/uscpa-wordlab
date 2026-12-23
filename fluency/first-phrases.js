@@ -94,17 +94,12 @@ const lines = {
   "I can show you the way.|私がご案内できますよ。|show 人 the way で道を案内するという意味です。"
  ]
 };
-const firstSteps = [
- '友達から夕食に誘われました。まず、行きたい気持ちを伝えます。',
- '次に、今夜は行けない理由を伝えます。',
- '最後に、別の日を提案します。'
-];
 const ids = new Map(decks.phrase.map(c => [c.model,c.id]));
 export const phraseJa = new Map();
 export const starterIds = Object.fromEntries(Object.entries(lines).map(([topic, items]) => [
- topic, items.map((entry,i) => {
+ topic, items.map(entry => {
   const [model, ja, tip] = entry.split('|'), id = ids.get(model);
-  if (id) phraseJa.set(id,{ja,tip,step:topic==='rain'?firstSteps[i]:null});
+  if (id) phraseJa.set(id,{ja,tip});
   return id;
  }).filter(Boolean)
 ]));

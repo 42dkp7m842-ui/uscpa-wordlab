@@ -1,8 +1,9 @@
+import {speakingPrompts} from './situational-english.js';
 import {linkedWords,cardWord,buildSession} from './plan.js';
 import {courseMap} from './roadmap.js?v=28';
-import {dailyHome,todayPlan} from './daily.js';
-import {createTalk} from './talk.js?v=28';
-import {createCourse} from './course.js?v=28';
+import {dailyHome,todayPlan} from './daily.js?v=29';
+import {createTalk} from './talk.js?v=29';
+import {createCourse} from './course.js?v=29';
 import {createLive} from './live.js';
 import {units,modes,scenarios,stories} from './material.js';
 import {createStudio} from './studio.js';
@@ -197,7 +198,7 @@ function descriptor(c){const u=all()[c.u], word=c.word;
  const work=word.subject&&/FAR|REG|AUD|TCP/.test(word.subject);
  const action=c.m==='writing'?'Write':'Say';
  return {text:word.term,prompt:action+(work?' one sentence to a new teammate using this term. Add a simple example.':' one sentence using this expression. Change one detail and try again.'),
-  hint:word.ja,answer:(word.example?'One example\n'+word.example+'\n\n':'')+'Does your sentence make sense? Can you use it in another situation?\n'+word.term+' · '+word.ja,...(c.checked&&word.example?{audio:word.example}:{})};
+  hint:word.ja,answer:(word.example?'One example\n'+word.example+'\n\n':'')+'Does your sentence make sense? Can you use it in another situation?'+(c.m==='writing'?'\n'+word.term+' · '+word.ja:''),...(c.checked&&word.example?{audio:word.example}:{})};
  }
  if(word?.example&&c.m==='reading')return {text:word.example,prompt:'登録例文の主語と動詞を見つけ、文全体を自分の言葉で説明してください。',answer:(word.translation||word.ja)+'\n注目する語：'+word.term};
  if(word){const lead='登録語 “'+word.term+'”';return {prompt:({grammar:lead+' を使って一文を作り、主語と動詞を示しましょう。',reading:'Read the request. What should you explain?',writing:lead+' を使い、仕事で使える一文を書いてください。',speaking:lead+' の意味や使用場面を英語で説明してください。'})[c.m],text:c.m==='reading'?'A colleague asks, “What does '+word.term+' mean in this document?” Explain the term in context.':'',answer:c.m==='reading'?'Explain what '+word.term+' means in the document.':word.term+' · '+word.ja+'\n語が文の意味に合っているか、主語と動詞があるかを確認。',hint:word.ja}}
@@ -205,17 +206,17 @@ function descriptor(c){const u=all()[c.u], word=c.word;
  const base={hint:u[4],answer:u[3],audio:u[3]};
  switch(c.m){
  case 'grammar':return {...base,prompt:u[1]+'を使って表現してください。',text:u[4],answer:u[5]+'\n'+u[2]};
- case 'pattern':return {...base,prompt:'例文を音読し、一部を自分の仕事に置き換えてもう一度言いましょう。',text:u[3],answer:u[5]+'\n元の文と置き換えた文を、続けて言えるか確認。'};
+ case 'pattern':return {...base,prompt:'Read it aloud. Change one detail to fit your life.',text:u[3],answer:u[5]+'\nCan you say both lines without looking?'};
  case 'reading':return {...base,prompt:u[6],text:u[9],choices:[u[7],u[8]],answer:u[7]+'\n'+u[5]+'\n'+u[2]};
  case 'listening':return {...base,prompt:u[6]+'　聞いた一文をリピートしてから選びましょう。',audio:u[9],choices:[u[7],u[8]],answer:u[7]+'\n'+u[9]};
- case 'speaking':return {...base,prompt:'まず英語で言い、続けて自分の状況を一文加えましょう。',text:u[4]};
+ case 'speaking':return {...base,prompt:'Say one line. Add a detail of your own.',text:speakingPrompts[c.u]||'Use this pattern to talk about your life. '+u[5],hint:[u[10],c.checked&&u[4]].filter(Boolean).join(' '),audio:c.checked?u[3]:null};
  case 'builder':return {...base,prompt:'語句を順番にタップして英文を組み立てましょう。',text:u[4],parts:u[5].split(' / ')};
- case 'immersion':if(c.u===all().findIndex(item=>item[0]===u[0])){const [name,text,prompt,answer]=stories[u[0]];return {text,audio:text,prompt:name+' · '+prompt,answer}}return {...base,prompt:'Read or listen. Summarize the main point in one sentence.',text:u[9],audio:u[9],answer:u[3]+'\nこの出来事の要点を自分の言葉で言えたか確認。'};
- case 'business':return {...base,prompt:scene[0]+' · '+scene[3],text:scene[1],audio:scene[1],follow:scene[2],answer:scene[4]??['I will take the bus. I expect to arrive around ten.','I will check the invoice against the purchase order. Could you send me a copy?','We need to verify the terms. Please send the signed copy through our secure portal by Friday.','Let’s ship the available items first. I will email the client an update this afternoon.'][c.scene??0]};
+ case 'immersion':if(c.u===all().findIndex(item=>item[0]===u[0])){const [name,text,prompt,answer]=stories[u[0]];return {text,audio:text,prompt:name+' · '+prompt,answer}}return {...base,prompt:'Read or listen. Summarize the main point in one sentence.',text:u[9],audio:u[9],answer:u[3]+'\nDid you tell the main idea in your own words?'};
+ case 'business':return {...base,prompt:scene[0]+' · Give a short reply.',hint:scene[3],text:scene[1],audio:scene[1],follow:scene[2],answer:scene[4]??['I will take the bus. I expect to arrive around ten.','I will check the invoice against the purchase order. Could you send me a copy?','We need to verify the terms. Please send the signed copy through our secure portal by Friday.','Let’s ship the available items first. I will email the client an update this afternoon.'][c.scene??0]};
  default:return {...base,prompt:u[10],answer:u[3]+'\n意図が伝わるか、文の形と時制を確認。'}
  }}
 function shuffled(a,offset){let b=[...a];for(let i=b.length-1;i>0;i--){offset=(offset*1664525+1013904223)>>>0;let j=offset%(i+1);[b[i],b[j]]=[b[j],b[i]]}return b}
-function help(c){const u=state.review[key(c)];return state.help==='ja'||(state.help==='auto'&&(!u||u.streak<2))}
+function help(c){if(['speaking','pattern','immersion','business'].includes(c.m))return state.help==='ja';const u=state.review[key(c)];return state.help==='ja'||(state.help==='auto'&&(!u||u.streak<2))}
 function study(){let s=state.session;if(!s)return home();let c=s.cards[s.i],d=descriptor(c),checked=!!c.checked,locked=c.score!=null;
  const choices=d.choices?shuffled(d.choices,c.seed):null;const listening=c.m==='listening'&&!!d.audio;const subjective=!d.choices&&!d.parts&&!d.accepted;
  return block('<div class="sessionhead"><div class="eyebrow">FOCUS SESSION</div><small>'+esc(s.name)+' · '+(s.i+1)+' / '+s.cards.length+'</small></div><progress max="'+s.cards.length+'" value="'+s.i+'"></progress>'+title(modes[c.m][0],d.prompt)+(d.text?'<p class="english">'+esc(d.text)+'</p>':'')+(d.audio?btn('audio',listening?(c.heard?(s.measure?'再生済み':'もう一度聞く'):'音声を聞く'):'音声を聞く').replace('<button','<button '+(listening&&s.measure&&c.heard?'disabled':'')):'')+(listening?'<p class="minor">'+(c.heard?'再生完了 · 回答できます':'音声を最後まで聞いてから回答してください。')+(s.measure?' · 測定は1回再生':'')+'</p>':'')+(d.follow?(c.follow?'<blockquote>'+esc(d.follow)+'</blockquote>':btn('follow','返答後、相手の次の発言へ')):'')+
@@ -234,7 +235,7 @@ function review(){const entries=Object.values(state.review),errors=entries.filte
 function insight(){const logs=state.log,history=state.measurements.filter(r=>r.level===analysisLevel&&r.at>=Date.now()-analysisPeriod*DAY).sort((a,b)=>b.at-a.at);
  return block('<div class="eyebrow">ANALYTICS</div>'+title('英語力の分析','測定・練習・TOEICの記録を分けて確認します。')+'<div class="scoreinputs"><label>分析対象<select id="analysisLevel">'+options(levels.map(l=>[l,l]),analysisLevel)+'</select></label><label>期間<select id="analysisPeriod">'+options([7,28,90].map(n=>[n,n+'日']),analysisPeriod)+'</select></label></div>')+talk.stats(analysisPeriod)+course.entry('insight')+rankPanel(analysisLevel)+trendPanel(history)+skillPanel(history)+studio.stats(analysisLevel,analysisPeriod)+toeicPanel()+block('<details><summary>日別の測定履歴（'+history.length+'回）</summary>'+(history.length?history.slice(0,60).map(r=>'<div class="history"><div><b>'+esc(r.day)+'</b><small> · '+esc(r.level)+'</small></div><strong>'+pct(r)+'%</strong><small>'+Object.keys(measuredLabels).map(m=>{const a=r.results.filter(x=>x.m===m);return measuredLabels[m]+' '+sum(a.map(x=>x.score))+'/'+a.length}).join(' · ')+'</small></div>').join(''):'<p>該当期間の記録なし</p>')+'</details>')+block(title('練習記録（測定とは別）','直近28日。以前の記録は自己評価を含むため、自動採点率の算出から除外します。')+['読解','聴解','発話','作文','文法'].map(sk=>{const a=logs.filter(x=>skill(x.m)===sk&&x.at>Date.now()-28*DAY),objective=a.filter(x=>x.method==='objective');return '<p><b>'+sk+'</b>　'+a.length+' 回 · 自動採点 '+(objective.length?Math.round(sum(objective.map(x=>x.score))*100/objective.length)+'%（'+objective.length+'問）':'—')+'</p>'}).join('')+'<details><summary>旧4技能チェック（参考）</summary>'+(state.exams.map(e=>'<p>'+new Date(e.at).toLocaleDateString('ja-JP')+' · '+e.results.map(r=>skill(r.m)+' '+Math.round(100*r.score)+'%').join(' / ')+'</p>').join('')||'記録なし')+'</details><p class="minor">自由作文・発話は自己評価の練習回数のみ。客観的な能力評価には含めません。</p>')}
 const schema='各行は文字列11個の配列。順番は [レベル(A1/A2/B1/B2),文法名,文法の説明,例文,例文の和訳,例文を「 / 」で区切った語句,本文の英語理解問題,正答,誤答,3文以上の英語本文,自由作文の課題]。語句を空白で結ぶと必ず例文に一致。正答は本文から一意。';
-function tools(){return block(title('English Thinking Mode')+'<label>日本語ヒント　<select id="help">'+options([['auto','習熟度に応じて減らす'],['ja','初めから表示'],['en','必要なときだけ開く']],state.help)+'</select></label>')+block(title('AI教材を追加','ChatGPTでオリジナル教材を作り、JSONを貼り付けて追加できます。')+btn('generate','教材生成プロンプト')+'<div id="prompt"></div><label>教材JSON<textarea id="import"></textarea></label>'+btn('import','確認して取り込む'))+block(title('バックアップ・復元','統合単語帳と会話の記録を端末用JSONに保存します。残っている旧データも含めます。辞書の再取得用キャッシュは対象外です。')+btn('backup','バックアップを保存')+'<label>バックアップから復元<input type="file" id="restore" accept=".json,application/json"></label>')}
+function tools(){return block(title('English Thinking Mode')+'<label>日本語ヒント　<select id="help">'+options([['auto','やさしい英語から（推奨）'],['ja','日本語も初めから表示'],['en','短い英語から']],state.help)+'</select></label><p class="minor">会話・実践教材では、日本語はタップして開きます。推奨設定では2回続けて自力で言えたら英語の補足も減らします。「短い英語から」は最初から補足を折りたたみます。「日本語も初めから表示」を選ぶと英語と訳を併記します。初見確認・音声優先の出題は例外です。</p>')+block(title('AI教材を追加','ChatGPTでオリジナル教材を作り、JSONを貼り付けて追加できます。')+btn('generate','教材生成プロンプト')+'<div id="prompt"></div><label>教材JSON<textarea id="import"></textarea></label>'+btn('import','確認して取り込む'))+block(title('バックアップ・復元','統合単語帳と会話の記録を端末用JSONに保存します。残っている旧データも含めます。辞書の再取得用キャッシュは対象外です。')+btn('backup','バックアップを保存')+'<label>バックアップから復元<input type="file" id="restore" accept=".json,application/json"></label>')}
 function clean(c){const {m,u,word,scene,controlled,free}=c;return {m,u,...(m==='writing'?{controlled:!!controlled}:{}),...(free?{free:true}:{}),...(word?{word}:{}),...(scene!=null?{scene}:{})}}
 function grade(value){let s=state.session,c=s.cards[s.i];if(c.score!=null)return;
  c.score=value;if(!s.exam)savePractice(c,value);save();draw()}
@@ -337,7 +338,16 @@ document.addEventListener('click',async e=>{const courseButton=e.target.closest(
  case 'prev':if(s.i>0)s.i--;save();draw();break;
  case 'next':case 'skip':advance();break;
  case 'transfer':{const term=$('#term').value.trim(),ja=$('#ja').value.trim(),dest=$('#dest').value;if(!term||!ja)return note('単語と意味を入力してください');const [subject,level]=dest.split('-');sessionStorage.setItem('fluency-transfer',JSON.stringify({term,ja,key:CPA,subject,...(level?{level}:{})}));location.href='../#fluency-add';break}
- case 'coach':{const d=descriptor(c);$('#prompt').innerHTML=promptBox('私のレベルは'+state.level+'です。'+({添削:'私の英文を添削し、伝わった点、自然な言い換え、理由を日本語で示してから再挑戦させてください。',解析:'英文を意味のまとまりで区切り、主語・動詞・修飾関係を日本語で説明して、理解を問う質問を一つ出してください。',会話:'この場面で英語の会話相手になり、一度に一問だけ質問してください。最後に訂正を一つください。'})[$('#coachType').value]+'\n課題：'+d.prompt+'\n教材：'+(d.text||d.audio||d.answer)+'\n私の回答：'+(c.draft||c.choice||'（ここに入力）'));break}
+ case 'coach':{
+ const d=descriptor(c);
+ const speaking=['speaking','business','pattern','immersion'].includes(c.m);
+ const prompt=speaking?'My level is '+state.level+'. Use simple spoken English. Use Japanese only if I ask. '+({
+  添削:'Tell me what was clear. Give one natural alternative and a short reason. Let me try again.',
+  解析:'Explain one useful group of words in simpler English. Give a new example. Ask one short question.',
+  会話:'Play the other person in this situation. Ask one question at a time and wait for my reply. Give one tip at the end.'
+ })[$('#coachType').value]+'\nTask: '+d.prompt+'\nSituation: '+(d.text||d.audio||d.answer)+'\nMy reply: '+(c.draft||c.choice||'[add my reply]'):
+ '私のレベルは'+state.level+'です。'+({添削:'私の英文を添削し、伝わった点、自然な言い換え、理由を日本語で示してから再挑戦させてください。',解析:'英文を意味のまとまりで区切り、主語・動詞・修飾関係を日本語で説明して、理解を問う質問を一つ出してください。',会話:'この場面で英語の会話相手になり、一度に一問だけ質問してください。最後に訂正を一つください。'})[$('#coachType').value]+'\n課題：'+d.prompt+'\n教材：'+(d.text||d.audio||d.answer)+'\n私の回答：'+(c.draft||c.choice||'（ここに入力）');
+ $('#prompt').innerHTML=promptBox(prompt);break}
  case 'generate':$('#prompt').innerHTML=promptBox('レベル'+state.level+'のオリジナルの実務英語教材を3件作り、{"units":[...]} のJSONだけを返してください。'+schema);break;
  case 'copy':try{await navigator.clipboard.writeText($('#copyText').value);note('コピーしました')}catch{$('#copyText').select();note('選択した文章をコピーしてください')}break;
  case 'import':{const arr=JSON.parse($('#import').value).units;if(!Array.isArray(arr)||!arr.length||arr.length>100||!arr.every(validateUnit))throw Error('教材形式を確認してください（最大100件）');const seen=new Set(all().map(u=>norm(u[3])));let n=0;for(const u of arr)if(!seen.has(norm(u[3]))){state.added.push(u);seen.add(norm(u[3]));n++}save();draw();note(n+' 件追加しました');break}

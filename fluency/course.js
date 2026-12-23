@@ -1,6 +1,7 @@
+import {situationsById,showEasy,showJapanese,tasks,deckNames,easyPrompt,usage} from './situational-english.js';
 import {phraseJa} from './first-phrases.js';
 import {contextJa,turnsJa,soundJa} from './context-ja.js';
-import {todayPlan} from './daily.js';
+import {todayPlan} from './daily.js?v=29';
 import {bank,byId,decks,sections,viewCard,normalize,searchKey} from './course-bank.js';
 import {counts,ready,retained,updated,planCourse,priorities,linkScore} from './course-plan.js';
 import {picture} from './illustrations.js';
@@ -115,7 +116,7 @@ export function createCourse({nextLesson,state,save,navigate,note,esc,vocab,role
  function browse(){
   const s=counts(recs(),decks[kind]||bank);
   return '<section class="cx">'+heading(labelOf(kind),'menu','一覧へ')+
-   (kind==='all'?'':'<p>'+esc(directions[kind])+'</p>')+
+   (kind==='all'?'':'<p lang="en">'+tasks[kind]+'</p>'+japanese([directions[kind]]))+
    progress(s)+starter(kind)+'</section><section class="cx">'+
    '<div class="cx-find"><input type="search" aria-label="教材を検索" id="course-search" placeholder="英語で検索　例　get / invoice" value="'+esc(query)+'">'+
    '<select id="course-filter" aria-label="練習状態">'+[['all','すべて'],['due','復習期限'],['fresh','未練習'],['weak','苦手'],['linked','学習語'],['done','定着']].map(([key,v])=>'<option value="'+key+'" '+(filter===key?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'+
@@ -160,57 +161,59 @@ function example(c,show){
   return esc(p[0])+(show?'<strong class="beat">'+esc(p[1])+'</strong>':'<span class="cx-blank" aria-label="missing words">　　</span>')+esc(p[2]);
  }
  function sound(key='model'){
-  return '<div class="cx-audio">'+button('say','聞く',key)+button('slow','ゆっくり',key)+'</div>';
+  return '<div class="cx-audio">'+button('say','Listen',key)+button('slow','Slow',key)+'</div>';
+ }
+ function japanese(parts,allowOpen=true){
+  return '<details class="lang-help" lang="ja"'+(allowOpen&&showJapanese(state.help)?' open':'')+
+   '><summary>日本語</summary>'+parts.filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>';
  }
  function prompt(c,s){
-  const repeated=c.kind==='word'&&normalize(c.context).split(/[^a-z]+/).includes(normalize(c.label));
-  const goal=esc(repeated?'':c.context),hint=c.focus||c.model;
-  const role=isScene(c),intro=role?picture(c.shot)+'<small>'+esc(c.group)+'</small>':'';
-  const ja=taskJa(c),show=state.help==='ja'||state.help!=='en'&&!(recs()[c.id]?.streak>=2);
-  const step=guiding()&&!recs()[c.id]?phraseJa.get(c.id)?.step:null;
-  const subtitle=step|| (phraseJa.has(c.id)?'英語で伝えたいこと':'場面・目的');
-  const native='<small>'+subtitle+'</small><h3>'+esc(ja)+'</h3>';
-  const english=goal&&c.kind!=='reply'&&(!step||!show)?'<p lang="en">'+goal+'</p>':'';
-  const direction=c.kind==='reply'?'':show?native+(english?'<details><summary>英語で確認</summary>'+english+'</details>':''):
-    english+'<details><summary>日本語で確認</summary>'+native+'</details>';
-  const lineJa=role?turnsJa[c.cue]:ja,first=state.conversation?.audioFirst;
-  const line='<p class="talk-en" lang="en">'+esc(c.cue)+'</p>';
-  const prompt=c.cue?'<div class="talk-cue">'+
-    (first?'<details class="transcript"><summary>英文を表示</summary>'+line+'</details>':line)+
-    (show&&!first?'<p>'+esc(lineJa)+'</p>':'<details class="transcript"><summary>日本語で確認</summary><p>'+esc(lineJa)+'</p></details>')+
-    sound('cue')+'</div>':'';
-  const blank=c.kind==='sound'?'<div class="talk-cue"><p>リズムを聞いてみましょう。</p>'+sound()+'</div>':
+  const intro=situationsById.get(c.id),role=isScene(c),audio=state.conversation?.audioFirst;
+  const cue=intro?.cue||c.cue, goal=easyPrompt(c), easy=showEasy(state.help,recs()[c.id]);
+  const place=intro?.place||c.group, pic=intro?.shot??c.shot;
+  const head=intro||role?'<div class="scene-intro">'+picture(pic,true)+'<div><small>'+esc(place)+'</small><h3>'+
+    esc(intro?'Your turn':goal)+'</h3></div></div>':'';
+  const line='<p class="talk-en">'+esc(cue)+'</p>';
+  const listen=cue?'<div class="talk-cue">'+(audio?'<details class="transcript"><summary>Show words</summary>'+line+'</details>':line)+sound('cue')+'</div>':'';
+  const goalBlock=role?'<p class="cx-detail">'+esc(c.detail)+'</p>':
+    cue?(easy&&!audio?'<p class="easy-context">'+esc(goal)+'</p>':'<details><summary>Easy English</summary><p>'+esc(goal)+'</p></details>'):
+    '<h3>'+esc(goal)+'</h3>';
+  const blank=c.kind==='sound'?'<div class="talk-cue">'+sound()+'</div>':
    c.focus?'<p class="talk-en cx-gap">'+example(c,false)+'</p>':'';
+  const hint=c.focus||c.model;
   const clue=c.focus||!hint.includes(' ')?hint.split(' ').map(w=>w.slice(0,1)+'…').join(' '):hint.split(' ').slice(0,Math.max(1,Math.floor(hint.split(' ').length/2))).join(' ')+' …';
-  return intro+direction+(role?'<p class="cx-detail">'+esc(c.detail)+'</p>':'')+
-    prompt+blank+'<p>'+directions[c.kind]+'</p><small>出てこなければ、すぐ例を見てまねてください。</small>'+
-    (s.hint?'<p class="talk-hint">'+esc(c.kind==='sound'?c.model:clue)+'</p>':button('hint','ヒントを見る'))+
-    main('show','例文を見て、まねる　→')+
-    (role?button('role','3往復の応用練習へ →','','cx-due'):'');
+  const translation=japanese([intro?.ja||taskJa(c),role?turnsJa[c.cue]:null,directions[c.kind]],!cue||!audio);
+  return head+listen+goalBlock+blank+'<p class="speak-task">'+tasks[c.kind]+'</p>'+
+    '<div class="prompt-aids">'+(s.hint?'<p class="talk-hint">'+esc(c.kind==='sound'?c.model:clue)+'</p>':button('hint','Hint'))+
+    translation+'</div>'+main('show','See an example　→')+
+    (role?button('role','Try a three-turn chat　→','','cx-due'):'');
  }
  function answer(c,s,scored){
-  const also=c.alternatives?.filter(x=>x!==c.model).slice(0,3)||[];
+  const also=(c.kind==='word'?c.variants.map(v=>v.model):c.alternatives||[]).filter(x=>x!==c.model).slice(0,3);
   const other=c.kind==='verb'?c.variants.filter(v=>v.model!==c.model):[];
-  const rephrase=c.kind==='sound'?'同じリズムでもう一度。':c.kind==='frame'?'出だしを残し、後半を替えてみましょう。':'聞いて一度まねたら、例を隠してもう一度。';
-  const starter=phraseJa.get(c.id),ja=taskJa(c);
-  const explanation=starter?.tip||soundJa[c.tip];
-  const label=starter?'':c.kind==='reply'?'相手の一言　':'課題　';
-  const feedback='<div class="cx-meaning"><p>'+label+esc(ja)+'</p>'+
-    (explanation?'<p>'+esc(explanation)+'</p>':'')+'</div>';
-  const changed=s.cover;
-  const grades=button('rate','出なかった','0')+button('rate','見て言えた','1')+(s.hint?'':main('rate','自力で言えた','2'));
-  return (starter?'':'<small>'+esc(c.cue||c.context||'返答例')+'</small>')+'<div class="talk-sample">'+
-   (changed?'<p>'+esc(ja)+'</p>':'<p class="talk-en" lang="en">'+example(c,true)+'</p>'+
-   (state.help==='en'||state.help!=='ja'&&recs()[c.id]?.streak>=2?'<details><summary>日本語で確認</summary>'+feedback+'</details>':feedback))+sound()+
-   (!changed&&c.tip?'<details><summary>英語の解説</summary><p>'+esc(c.tip)+'</p></details>':'')+'</div>'+
-   (!changed?'<p>'+rephrase+'</p>':'')+button('cover',changed?'例文をもう一度見る':'例を隠して言い直す')+
-   (scored?'<h3>最初はどこまで言えた？</h3><small>'+(s.hint?'ヒントを使いました。次は何も見ずに試しましょう。':'例を見てから言えたら「見て言えた」を選びます。')+'</small><div class="talk-grade">'+grades+'</div>':
-    '<p lang="ja">記録外の練習です。次の復習日は変わりません。</p>'+main('skip','次へ →'))+
-   (changed?'':(also.length?'<details><summary>'+(c.kind==='pair'?'ほかの組み合わせ':'ほかの言い方')+'</summary>'+also.map(t=>'<div class="cx-another"><span>'+esc(t)+'</span>'+button('listen','聞く',t)+'</div>').join('')+'</details>':'')+
-    (other.length?'<details><summary>同じ動詞の別の使い方</summary>'+other.map(x=>'<div class="cx-another"><span><small>'+esc(x.context)+'</small>'+esc(x.model)+'</span>'+button('listen','聞く',x.model)+'</div>').join('')+'</details>':'')+
-    '<details class="echo"><summary>発話した単語を照合する（任意）</summary><p>例文をまねて、話した英文を入力します。</p><textarea id="cx-words" maxlength="320" rows="2" lang="en" aria-label="Your version"></textarea>'+
-    (localSpeech()?button('mic','マイク入力'):'')+button('compare','単語を比較')+'<p role="status" id="cx-heard"></p><small>単語の比較のみです。音声入力には聞き違いがあります。</small></details>')+
-   (isScene(c)?button('role','3往復の応用練習へ →','','cx-due'):'');
+  const intro=situationsById.get(c.id),starter=phraseJa.get(c.id),cue=intro?.cue||c.cue;
+  const change=intro?'<div class="talk-sample change-task"><small>Your turn again</small><h3>'+esc(intro.change)+'</h3>'+
+    '<details><summary>Check one answer</summary><p class="talk-en">'+esc(intro.example)+'</p>'+
+    button('listen','Listen',intro.example)+'</details></div>':
+    '<div class="talk-sample change-task"><small>Say it again</small><h3>'+esc(cue||easyPrompt(c))+'</h3>'+
+    (c.kind==='sound'?sound():c.focus?'<p class="talk-en">'+example(c,false)+'</p>':isScene(c)?'<p>'+esc(c.detail)+'</p>':'')+'</div>';
+  const note='<div class="use-note"><p>'+esc(usage(c))+'</p>'+button('listen','Listen to tip',usage(c))+'</div>';
+  const ja=japanese([starter?.ja||(c.kind==='reply'?'相手の一言　':'課題　')+taskJa(c),starter?.tip||soundJa[c.tip],
+    '最初の返答を評価します。まだ言えなければ Not yet、例やヒントを使って言えたら With help、自力なら On my own。']);
+  const sample='<div class="talk-sample">'+(cue?'<small>'+esc(cue)+'</small>':'')+
+    '<p class="talk-en">'+example(c,true)+'</p>'+sound()+
+    (showEasy(state.help,recs()[c.id])?note:'<details><summary>Easy English</summary>'+note+'</details>')+'</div>';
+  const grades=button('rate','Not yet','0')+button('rate','With help','1')+(s.hint?'':main('rate','On my own','2'));
+  return (s.cover?change:sample)+
+   (s.cover?japanese([intro?intro.changeJa:'例を見ずにもう一度言ってみましょう。','評価するのは最初の返答です。']):ja)+
+   button('cover',s.cover?'Show original':intro?'Hide it & change one thing':'Hide it & try again')+
+   (scored?'<h3>How was your first try?</h3><small>'+(s.hint?'You used a hint.':'Your own words are fine.')+'</small><div class="talk-grade">'+grades+'</div>':
+    '<p>Extra practice. Your review date stays the same.</p>'+main('skip','Next →'))+
+   (s.cover?'':(also.length?'<details><summary>'+(c.kind==='pair'?'Other combinations':c.kind==='word'?'This word in other sentences':'More examples in this situation')+'</summary>'+also.map(t=>'<div class="cx-another"><span>'+esc(t)+'</span>'+button('listen','Listen',t)+'</div>').join('')+'</details>':'')+
+    (other.length?'<details><summary>More ways to use this verb</summary>'+other.map(x=>'<div class="cx-another"><span><small>'+esc(x.context)+'</small>'+esc(x.model)+'</span>'+button('listen','Listen',x.model)+'</div>').join('')+'</details>':'')+
+    '<details class="echo"><summary>Compare your words</summary><p>Say the line, then enter what you said.</p><textarea id="cx-words" maxlength="320" rows="2" lang="en" aria-label="Your version"></textarea>'+
+    (localSpeech()?button('mic','Use mic'):'')+button('compare','Compare')+'<p role="status" id="cx-heard"></p><small>Words only. Speech recognition can make mistakes.</small></details>')+
+   (isScene(c)?button('role','Try a three-turn chat　→','','cx-due'):'');
  }
  function exercise(){
   const s=run();if(!s)return menu();
@@ -220,11 +223,12 @@ function example(c,show){
   const linked=linkScore(c,weight());
   const p=guiding()?todayPlan(state):null;
   const n=p?Math.max(1,p.cardTotal):s.ids.length, i=p?Math.min(n,p.cardDone+1):s.i+1;
-  return '<section class="cx talk cx-study"><div class="cx-top"><small>'+(p?'今日の表現':labelOf(row.kind))+'　'+i+' / '+n+'</small>'+button('pause',single?'戻る':'中断')+'</div>'+
-    '<progress max="'+n+'" value="'+i+'" aria-label="セット内の位置"></progress>'+
-    '<div class="cx-meta">'+(s.retry?'言い直し':record?(scoring?'復習':'記録外'):'新規')+(linked?'　·　学習語':'')+'</div>'+
+  return '<section class="cx talk cx-study" lang="en"><div class="cx-top"><small>'+(p?'Phrase':deckNames[row.kind])+'　'+i+' / '+n+'</small>'+button('pause',single?'Back':'Pause')+'</div>'+
+    '<progress max="'+n+'" value="'+i+'" aria-label="Progress"></progress>'+
+    '<div class="cx-meta">'+(s.retry?'Try again':record?(scoring?'Review':'Extra'):'New')+(linked?'　·　From your words':'')+'</div>'+
     '<div class="cx-inner">'+(s.shown?answer(c,s,scoring):prompt(c,s))+'</div>'+
-    (p?'<p class="lesson-next">'+(i<n?'この後は表現をあと'+(n-i)+'問。':'')+(p.talkIds.length?'表現が終わったら会話へ進みます。':'表現が終わったら今日の練習は完了です。')+'</p>':'')+'</section>';
+    (p?'<p class="lesson-next">'+(i<n?(n-i)+' more '+(n-i===1?'phrase':'phrases')+' to go. ':'')+
+    (p.talkIds.length?'Next up　Conversation':'Then you’re done for today.')+'</p>':'')+'</section>';
  }
  function finish(s){
   const ratings=s.ratings||[],n=ratings.filter(v=>v!==null).length,good=ratings.filter(v=>v===2).length;
@@ -287,7 +291,7 @@ function example(c,show){
   if(a==='say'||a==='slow'||a==='listen'){
    close();
    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return note('端末の読み上げを利用できません。');
-   const u=new SpeechSynthesisUtterance(a==='listen'?v:v==='cue'?c.cue:c.model);
+   const u=new SpeechSynthesisUtterance(a==='listen'?v:v==='cue'?(situationsById.get(c.id)?.cue||c.cue):c.model);
    u.lang='en-US';u.rate=a==='slow'?.72:1;
    u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))note('端末の英語音声を確認してください。')};
    speechSynthesis.speak(u);return;
