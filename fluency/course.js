@@ -1,3 +1,6 @@
+import {phraseJa} from './first-phrases.js';
+import {contextJa,turnsJa,soundJa} from './context-ja.js';
+import {todayPlan} from './daily.js';
 import {bank,byId,decks,sections,viewCard,normalize,searchKey} from './course-bank.js';
 import {counts,ready,retained,updated,planCourse,priorities,linkScore} from './course-plan.js';
 import {picture} from './illustrations.js';
@@ -14,9 +17,19 @@ const entryHash=()=>location.hash.split('/')[1];
 const symbol=['01','02','03','04','05','06','07','08','09','10'];
 const roll=(row,record)=>row.kind==='verb'?record?.streak||0:record?.count||0;
 const isScene=c=>c.kind==='life'||c.kind==='work';
-const ask=(c)=>c.kind==='sound'?'Listen, then say it back.':c.kind==='frame'?'Start the sentence. Use your own ending.':
- c.kind==='word'?'Say the missing word and the whole line.':c.kind==='pv'||c.kind==='pair'||c.kind==='verb'?'Complete the line out loud.':
- isScene(c)?'Reply in your own words.':'Say one natural reply out loud.';
+const directions={
+ phrase:'場面に合う一言を、英語で声に出しましょう。',
+ verb:'この意味に合う動詞を入れて、文全体を言います。',
+ word:'空欄に単語を入れて、文全体を言います。',
+ frame:'空欄に文の出だしを入れます。言えたら後半も替えてみましょう。',
+ pv:'動詞とそれに続く語をセットで補い、文全体を言います。',
+ pair:'空欄にひとまとまりの語を入れて、文全体を言います。',
+ sound:'一度聞いて、音のつながりをまねてみましょう。',
+ reply:'相手の一言に、英語で短く返します。',
+ life:'枠内の情報を使って、相手に一言返します。',
+ work:'枠内の情報を使って、相手に丁寧に返します。'
+};
+export const taskJa=c=>phraseJa.get(c.id)?.ja || contextJa[c.kind==='reply'?c.cue:c.context] || directions[c.kind];
 export function pieces(c){
  const focus=c.focus;
  if(!focus)return null;
@@ -26,14 +39,21 @@ export function pieces(c){
  return [c.model.slice(0,m.index),m[0],c.model.slice(m.index+m[0].length)];
 }
 
-export function createCourse({state,save,navigate,note,esc,vocab,role}){
+export function createCourse({nextLesson,state,save,navigate,note,esc,vocab,role}){
  const mic=createDictation();
  const snapshot=()=>state.spokenCourse||{records:{},size:5};
  const recs=()=>snapshot().records||{};
  const active=()=>running(snapshot().run)?snapshot().run:null;
  const initial=info[entryHash()]?entryHash():'all';
  let kind=initial,mode=kind==='all'?'menu':'browse',query='',limit=20,filter='all',single=null,weights=null;
- const run=()=>single||active();
+ const guiding=()=>mode==='lesson';
+ const run=()=>guiding()?snapshot().guided:single||active();
+ function guide(p){
+  single=null;
+  if(!p.resumed&&!change({...snapshot(),guided:{day:p.day,kind:'all',ids:[p.ids[0]],i:0,ratings:[]}}))return;
+  if(p.resumed&&snapshot().guided.day!==p.day&&!change({...snapshot(),guided:{...snapshot().guided,day:p.day}}))return;
+  go('lesson');
+ }
  const weight=()=>weights??=priorities(vocab(),state.review);
  const button=(action,name,value='',cls='')=>'<button type="button" class="'+cls+'" data-course="'+action+'" data-key="'+esc(value)+'">'+esc(name)+'</button>';
  const main=(action,name,value='')=>button(action,name,value,'primary');
@@ -51,6 +71,10 @@ export function createCourse({state,save,navigate,note,esc,vocab,role}){
  window.addEventListener('pagehide',leave);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)close()});
  function commit(next){
+  if(guiding()){
+   if(change({...snapshot(),guided:next}))go('lesson');
+   return;
+  }
   if(single)single=next;
   else if(!change({...snapshot(),run:next}))return;
   go('run');
@@ -91,7 +115,7 @@ export function createCourse({state,save,navigate,note,esc,vocab,role}){
  function browse(){
   const s=counts(recs(),decks[kind]||bank);
   return '<section class="cx">'+heading(labelOf(kind),'menu','一覧へ')+
-   (kind==='all'?'':'<p lang="en">'+esc(info[kind].description)+'</p>')+
+   (kind==='all'?'':'<p>'+esc(directions[kind])+'</p>')+
    progress(s)+starter(kind)+'</section><section class="cx">'+
    '<div class="cx-find"><input type="search" aria-label="教材を検索" id="course-search" placeholder="英語で検索　例　get / invoice" value="'+esc(query)+'">'+
    '<select id="course-filter" aria-label="練習状態">'+[['all','すべて'],['due','復習期限'],['fresh','未練習'],['weak','苦手'],['linked','学習語'],['done','定着']].map(([key,v])=>'<option value="'+key+'" '+(filter===key?'selected':'')+'>'+v+'</option>').join('')+'</select></div>'+
@@ -136,40 +160,57 @@ function example(c,show){
   return esc(p[0])+(show?'<strong class="beat">'+esc(p[1])+'</strong>':'<span class="cx-blank" aria-label="missing words">　　</span>')+esc(p[2]);
  }
  function sound(key='model'){
-  return '<div class="cx-audio">'+button('say','Listen',key)+button('slow','Slow',key)+'</div>';
+  return '<div class="cx-audio">'+button('say','聞く',key)+button('slow','ゆっくり',key)+'</div>';
  }
  function prompt(c,s){
   const repeated=c.kind==='word'&&normalize(c.context).split(/[^a-z]+/).includes(normalize(c.label));
   const goal=esc(repeated?'':c.context),hint=c.focus||c.model;
   const role=isScene(c),intro=role?picture(c.shot)+'<small>'+esc(c.group)+'</small>':'';
-  const direction=goal?'<h3>'+goal+'</h3>':'';
-  const prompt=c.cue?'<div class="talk-cue">'+(state.conversation?.audioFirst?'<details class="transcript"><summary>Show text</summary><p class="talk-en">'+esc(c.cue)+'</p></details>':'<p class="talk-en">'+esc(c.cue)+'</p>')+sound('cue')+'</div>':'';
-  const blank=c.kind==='sound'?'<div class="talk-cue"><p>Listen for the rhythm.</p>'+sound()+'</div>':
+  const ja=taskJa(c),show=state.help==='ja'||state.help!=='en'&&!(recs()[c.id]?.streak>=2);
+  const step=guiding()&&!recs()[c.id]?phraseJa.get(c.id)?.step:null;
+  const subtitle=step|| (phraseJa.has(c.id)?'英語で伝えたいこと':'場面・目的');
+  const native='<small>'+subtitle+'</small><h3>'+esc(ja)+'</h3>';
+  const english=goal&&c.kind!=='reply'&&(!step||!show)?'<p lang="en">'+goal+'</p>':'';
+  const direction=c.kind==='reply'?'':show?native+(english?'<details><summary>英語で確認</summary>'+english+'</details>':''):
+    english+'<details><summary>日本語で確認</summary>'+native+'</details>';
+  const lineJa=role?turnsJa[c.cue]:ja,first=state.conversation?.audioFirst;
+  const line='<p class="talk-en" lang="en">'+esc(c.cue)+'</p>';
+  const prompt=c.cue?'<div class="talk-cue">'+
+    (first?'<details class="transcript"><summary>英文を表示</summary>'+line+'</details>':line)+
+    (show&&!first?'<p>'+esc(lineJa)+'</p>':'<details class="transcript"><summary>日本語で確認</summary><p>'+esc(lineJa)+'</p></details>')+
+    sound('cue')+'</div>':'';
+  const blank=c.kind==='sound'?'<div class="talk-cue"><p>リズムを聞いてみましょう。</p>'+sound()+'</div>':
    c.focus?'<p class="talk-en cx-gap">'+example(c,false)+'</p>':'';
   const clue=c.focus||!hint.includes(' ')?hint.split(' ').map(w=>w.slice(0,1)+'…').join(' '):hint.split(' ').slice(0,Math.max(1,Math.floor(hint.split(' ').length/2))).join(' ')+' …';
   return intro+direction+(role?'<p class="cx-detail">'+esc(c.detail)+'</p>':'')+
-    prompt+blank+'<p>'+ask(c)+'</p>'+
-    (s.hint?'<p class="talk-hint">'+esc(c.kind==='sound'?c.model:clue)+'</p>':button('hint','Hint'))+
-    main('show','Compare my answer')+
-    (role?button('role','Practice 3 turns →','','cx-due'):'');
+    prompt+blank+'<p>'+directions[c.kind]+'</p><small>出てこなければ、すぐ例を見てまねてください。</small>'+
+    (s.hint?'<p class="talk-hint">'+esc(c.kind==='sound'?c.model:clue)+'</p>':button('hint','ヒントを見る'))+
+    main('show','例文を見て、まねる　→')+
+    (role?button('role','3往復の応用練習へ →','','cx-due'):'');
  }
  function answer(c,s,scored){
   const also=c.alternatives?.filter(x=>x!==c.model).slice(0,3)||[];
   const other=c.kind==='verb'?c.variants.filter(v=>v.model!==c.model):[];
-  const rephrase=c.kind==='sound'?'Try it again with one smooth rhythm.':c.kind==='verb'?'Use the same verb in a different way.':c.kind==='reply'?'Say it again in a different tone.':c.kind==='frame'?'Keep the beginning. Change the ending.':'Change one detail and say it again.';
+  const rephrase=c.kind==='sound'?'同じリズムでもう一度。':c.kind==='frame'?'出だしを残し、後半を替えてみましょう。':'聞いて一度まねたら、例を隠してもう一度。';
+  const starter=phraseJa.get(c.id),ja=taskJa(c);
+  const explanation=starter?.tip||soundJa[c.tip];
+  const label=starter?'':c.kind==='reply'?'相手の一言　':'課題　';
+  const feedback='<div class="cx-meaning"><p>'+label+esc(ja)+'</p>'+
+    (explanation?'<p>'+esc(explanation)+'</p>':'')+'</div>';
   const changed=s.cover;
-  const grades=button('rate','Not yet','0')+button('rate','With help','1')+(s.hint?'':main('rate','On my own','2'));
-  return '<small>'+esc(c.cue||c.context||'One example')+'</small><div class="talk-sample">'+
-   (changed?'<p>'+rephrase+'</p>':'<p class="talk-en">'+example(c,true)+'</p>')+sound()+
-   (!changed&&c.tip?'<p>'+esc(c.tip)+'</p>':'')+'</div>'+
-   (!changed?'<p>'+rephrase+'</p>':'')+button('cover',changed?'Show example':'Hide & try again')+
-   (changed?'':(also.length?'<details><summary>'+(c.kind==='pair'?'More word combinations':'Other possible replies')+'</summary>'+also.map(t=>'<div class="cx-another"><span>'+esc(t)+'</span>'+button('listen','Listen',t)+'</div>').join('')+'</details>':'')+
-    (other.length?'<details><summary>Same verb, different situations</summary>'+other.map(x=>'<div class="cx-another"><span><small>'+esc(x.context)+'</small>'+esc(x.model)+'</span>'+button('listen','Listen',x.model)+'</div>').join('')+'</details>':'')+
-    '<details class="echo"><summary>Repeat &amp; check</summary><p>Repeat the example. Type what you said or use dictation.</p><textarea id="cx-words" maxlength="320" rows="2" lang="en" aria-label="Your version"></textarea>'+
-    (localSpeech()?button('mic','Use mic'):'')+button('compare','Compare words')+'<p role="status" id="cx-heard"></p><small>Words only. Dictation can make mistakes.</small></details>')+
-   (isScene(c)?button('role','Practice 3 turns →','','cx-due'):'')+
-   (scored?'<h3>How was your first try?</h3><small>Different wording is fine if it fits. '+(s.hint?'Try without a hint next time.':'Did you use the target naturally?')+'</small><div class="talk-grade">'+grades+'</div>':
-    '<p lang="ja">記録外の練習です。次の復習日は変わりません。</p>'+main('skip','Continue →'));
+  const grades=button('rate','出なかった','0')+button('rate','見て言えた','1')+(s.hint?'':main('rate','自力で言えた','2'));
+  return (starter?'':'<small>'+esc(c.cue||c.context||'返答例')+'</small>')+'<div class="talk-sample">'+
+   (changed?'<p>'+esc(ja)+'</p>':'<p class="talk-en" lang="en">'+example(c,true)+'</p>'+
+   (state.help==='en'||state.help!=='ja'&&recs()[c.id]?.streak>=2?'<details><summary>日本語で確認</summary>'+feedback+'</details>':feedback))+sound()+
+   (!changed&&c.tip?'<details><summary>英語の解説</summary><p>'+esc(c.tip)+'</p></details>':'')+'</div>'+
+   (!changed?'<p>'+rephrase+'</p>':'')+button('cover',changed?'例文をもう一度見る':'例を隠して言い直す')+
+   (scored?'<h3>最初はどこまで言えた？</h3><small>'+(s.hint?'ヒントを使いました。次は何も見ずに試しましょう。':'例を見てから言えたら「見て言えた」を選びます。')+'</small><div class="talk-grade">'+grades+'</div>':
+    '<p lang="ja">記録外の練習です。次の復習日は変わりません。</p>'+main('skip','次へ →'))+
+   (changed?'':(also.length?'<details><summary>'+(c.kind==='pair'?'ほかの組み合わせ':'ほかの言い方')+'</summary>'+also.map(t=>'<div class="cx-another"><span>'+esc(t)+'</span>'+button('listen','聞く',t)+'</div>').join('')+'</details>':'')+
+    (other.length?'<details><summary>同じ動詞の別の使い方</summary>'+other.map(x=>'<div class="cx-another"><span><small>'+esc(x.context)+'</small>'+esc(x.model)+'</span>'+button('listen','聞く',x.model)+'</div>').join('')+'</details>':'')+
+    '<details class="echo"><summary>発話した単語を照合する（任意）</summary><p>例文をまねて、話した英文を入力します。</p><textarea id="cx-words" maxlength="320" rows="2" lang="en" aria-label="Your version"></textarea>'+
+    (localSpeech()?button('mic','マイク入力'):'')+button('compare','単語を比較')+'<p role="status" id="cx-heard"></p><small>単語の比較のみです。音声入力には聞き違いがあります。</small></details>')+
+   (isScene(c)?button('role','3往復の応用練習へ →','','cx-due'):'');
  }
  function exercise(){
   const s=run();if(!s)return menu();
@@ -177,10 +218,13 @@ function example(c,show){
   const record=recs()[row.id],c=viewCard(row,roll(row,record));
   const scoring=ready(record)&&!s.retry;
   const linked=linkScore(c,weight());
-  return '<section class="cx talk cx-study"><div class="cx-top"><small>'+labelOf(row.kind)+'　'+(s.i+1)+' / '+s.ids.length+'</small>'+button('pause',single?'戻る':'中断')+'</div>'+
-    '<progress max="'+s.ids.length+'" value="'+(s.i+1)+'" aria-label="セット内の位置"></progress>'+
-    '<div class="cx-meta">'+(s.retry?'RETRY':record?(scoring?'REVIEW':'PRACTICE'):'NEW')+(linked?'　·　学習語':'')+'</div>'+
-    '<div lang="en" class="cx-inner">'+(s.shown?answer(c,s,scoring):prompt(c,s))+'</div></section>';
+  const p=guiding()?todayPlan(state):null;
+  const n=p?Math.max(1,p.cardTotal):s.ids.length, i=p?Math.min(n,p.cardDone+1):s.i+1;
+  return '<section class="cx talk cx-study"><div class="cx-top"><small>'+(p?'今日の表現':labelOf(row.kind))+'　'+i+' / '+n+'</small>'+button('pause',single?'戻る':'中断')+'</div>'+
+    '<progress max="'+n+'" value="'+i+'" aria-label="セット内の位置"></progress>'+
+    '<div class="cx-meta">'+(s.retry?'言い直し':record?(scoring?'復習':'記録外'):'新規')+(linked?'　·　学習語':'')+'</div>'+
+    '<div class="cx-inner">'+(s.shown?answer(c,s,scoring):prompt(c,s))+'</div>'+
+    (p?'<p class="lesson-next">'+(i<n?'この後は表現をあと'+(n-i)+'問。':'')+(p.talkIds.length?'表現が終わったら会話へ進みます。':'表現が終わったら今日の練習は完了です。')+'</p>':'')+'</section>';
  }
  function finish(s){
   const ratings=s.ratings||[],n=ratings.filter(v=>v!==null).length,good=ratings.filter(v=>v===2).length;
@@ -193,7 +237,7 @@ function example(c,show){
    button('done',single?'教材に戻る':'一覧へ戻る','',mistakes.length?'cx-due':'primary')+'</section>';
  }
  function render(){
-  return mode==='run'?exercise():mode==='browse'?browse():menu();
+  return mode==='run'||guiding()?exercise():mode==='browse'?browse():menu();
  }
  function open(k){kind=info[k]?k:'all';query='';filter='all';limit=20;single=null;go('browse')}
  function begin(k,due){
@@ -201,6 +245,7 @@ function example(c,show){
   if(active())return go('run');
   const ids=planCourse(recs(),{kind:k,size:snapshot().size||5,weights:weight(),onlyDue:due});
   if(!ids.length){note('この範囲の新規・復習は完了です。一覧から記録外で練習できます。');return}
+  mode='run';
   commit({kind:k,ids,i:0,ratings:[]});
  }
  function clear(){
@@ -225,6 +270,7 @@ function example(c,show){
    return;
   }
   if(!s)return go('menu');
+  if(a==='pause'&&guiding())return navigate('home');
   if(a==='pause'){const one=!!single;single=null;go(one?'browse':'menu');return}
   if(a==='done')return clear();
   if(a==='redo'){
@@ -260,6 +306,15 @@ function example(c,show){
   const next={...s,i:s.i+1,ratings:[...s.ratings,graded?value:null],hint:false,shown:false,cover:false};
   const stateNext={...snapshot()};
   if(graded)stateNext.records={...rs,[row.id]:updated(r,value)};
+  if(guiding()){
+   stateNext.guided=null;
+   if(change(stateNext)){
+    if(s.day&&s.day!==localDay()){
+     navigate('home');note('日付が変わりました。今の1問は今日の練習に含まれます。');
+    }else nextLesson();
+   }
+   return;
+  }
   if(!single)stateNext.run=next;
   if(!change(stateNext))return;
   if(single)single=next;
@@ -269,7 +324,7 @@ function example(c,show){
   const q=normalize(term);
   return q&&bank.some(c=>index.get(c.id).includes(q))?button('related','この語を含む実践教材へ',term,'cx-due'):'';
  }
- return {render,entry,mount,click,leave,related,back:()=>go(run()?'run':'menu'),
-  external:()=>{weights=null;single=null;close();if(!active())mode='menu'},
-  refresh:()=>{weights=null},hash:()=>mode==='browse'&&kind!=='all'?'#course/'+kind:'#course'};
+ return {render,guide,guiding,entry,mount,click,leave,related,back:()=>go(run()?(guiding()?'lesson':'run'):'menu'),
+  external:()=>{weights=null;single=null;close();if(guiding()?!snapshot().guided:!active())mode='menu'},
+  refresh:()=>{weights=null},hash:()=>guiding()?'':mode==='browse'&&kind!=='all'?'#course/'+kind:'#course'};
 }

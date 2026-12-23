@@ -97,11 +97,13 @@ export function courseMap(units,review,real={}){
     }).join('')+
     '<p>標準教材のみ。CEFRのやりとりの記述を参考にした例で、単元数やTOEICから会話レベルは判定しません。</p><a href="https://www.coe.int/en/web/common-european-framework-reference-languages/table-2-cefr-3.3-common-reference-levels-self-assessment-grid" target="_blank" rel="noopener">CEFR 自己評価表 ↗</a></details>';
 }
+// The daily lesson reserves one five-minute block for three short expressions.
+export const dailyTopics = minutes => Math.max(1,Math.floor(minutes/5)-1);
 export function roadmap(d,full=false,course=''){
   const {records,minutes=10,weekly=5}=d,stages=milestones(records);
   const stats=pace(d.log),target=stages.findIndex(x=>x.count<x.n),j=target===-1?2:target;
   const next=stages[j],start=Object.keys(records).filter(id=>topics.some(t=>t.id===id)).length;
-  const opts={minutes,weekly,today:stats.today};
+  const opts={minutes:5*dailyTopics(minutes),weekly,today:stats.today};
   const ideal=forecast(records,opts),actual=stats.ready?forecast(records,{...opts,observed:stats}):null;
   const blind=d.log.filter(x=>x.blind);
   const sub=target<0?'全18テーマの目標を達成。次は実際の会話で試しましょう。':(actual?'実績ペースで '+horizon(actual[j])+'<br>':'')+minutes+'分 × 週'+weekly+'日・毎回自力なら '+horizon(ideal[j]);
@@ -112,9 +114,9 @@ export function roadmap(d,full=false,course=''){
   if(!full)return '<section class="road">'+top+'<button data-a="page" data-v="road">目標・教材・期間を見る →</button></section>';
   return '<section class="road road-detail">'+top+course+
     '<p>相手の一言に答え、別の場面でさらに2往復。別の日に取り組んだ直近2回とも、両方をヒントなしで話せたら達成です。自己評価で記録します。</p>'+
-    '<div class="row"><label>1日の会話 <select id="talk-time">'+[5,10,15,20].map(n=>'<option value="'+n+'" '+(n===minutes?'selected':'')+'>'+n+'分</option>').join('')+'</select></label>'+
+    '<div class="row"><label>1日の目安 <select id="talk-time">'+[5,10,15,20].map(n=>'<option value="'+n+'" '+(n===minutes?'selected':'')+'>'+n+'分</option>').join('')+'</select></label>'+
     '<label>練習日数 <select id="talk-week">'+[1,2,3,4,5,6,7].map(n=>'<option value="'+n+'" '+(n===weekly?'selected':'')+'>週'+n+'日</option>').join('')+'</select></label></div>'+
-    '<small>分数は次の英会話にも反映。週の日数は試算用です。</small>'+
+    '<small>今日の目安は'+(minutes>5?'表現3問と':'')+'会話'+dailyTopics(minutes)+'テーマ。週の日数は試算用です。</small>'+
     (ideal.includes(null)||actual?.includes(null)?'<p>復習に時間がかかり、365日以内に届かない目標は期間を表示しません。練習日を増やすか、1回の時間を5分延ばして試せます。</p>':'')+
     stages.map((x,i)=>'<div class="road-unit"><div class="talk-top"><b>0'+(i+1)+'　'+x.name+'</b><b>'+x.count+' / '+x.n+'</b></div><p>'+x.can+'</p>'+
       (i===2?'<p>この段階では全テーマで初見の確認にも挑戦。初見での自力成功数は別に記録します。</p>':'')+
@@ -123,6 +125,6 @@ export function roadmap(d,full=false,course=''){
     '<div class="road-unit"><b>初見の一言に自力で返せた回数</b><p>'+(blind.length?blind.filter(x=>x.first===2).length+' / '+blind.length+' 回':'各テーマの3回目以降に、未提示の場面が一度だけ登場します。')+'</p>'+
     '<p>直近'+stats.span+'日間　練習'+stats.days+'日 · 自力 '+stats.success+' / '+stats.attempts+' 回</p>'+
     (!actual?'<p>初回を含め7日以上、直近28日で練習3日以上・自力3回以上になると実績ペースも表示します。</p>':'')+
-    '<details><summary>計算方法と注意点</summary><p>5分で1テーマ、週の練習日を均等に配置し、復習期限を優先して今日から試算。実績ペースは直近最大28日間の自力成功数を同じ期間に配分します。今後の失敗や連続記録のリセットは見込んでいません。復習の結果によって到達時期は前後します。</p><p>両方とも今日を含む見積もりです。実績時の学習量が設定より多い場合は、実績のほうが短くなることもあります。実際の会話力や資格の取得時期を保証するものではありません。</p></details></div>'+
+    '<details><summary>計算方法と注意点</summary><p>1日10分以上なら表現練習の5分を差し引き、会話5分で1テーマとして計算。週の練習日を均等に配置し、復習期限を優先して今日から試算。実績ペースは直近最大28日間の自力成功数を同じ期間に配分します。今後の失敗や連続記録のリセットは見込んでいません。復習の結果によって到達時期は前後します。</p><p>両方とも今日を含む見積もりです。実績時の学習量が設定より多い場合は、実績のほうが短くなることもあります。実際の会話力や資格の取得時期を保証するものではありません。</p></details></div>'+
     '<button class="primary" data-a="page" data-v="home">今日の練習に戻る</button></section>';
 }
