@@ -223,3 +223,54 @@ body[data-page=study] #view .english{font-size:clamp(20px,4.8vw,28px);margin:14p
  #view .talk:not(.live)>.talk-cue .talk-en{margin:2px 0 10px}
  #view .talk:not(.live)>.turn-actions+.primary{margin-top:8px}
 }
+/* Speaking course */
+#view .cx{overflow-wrap:anywhere}
+.cx-top,.cx-data,.cx-runbar,.cx-find,.cx-audio{display:flex;align-items:center;gap:9px}
+.cx-top,.cx-data{justify-content:space-between}
+#view .cx .cx-top h2{margin:0}
+#view .cx small,.cx-meta,.cx-found{color:var(--sub);font-size:13px;line-height:1.55;display:block;font-weight:500}
+#view .cx .cx-top button{padding:8px 12px;font-size:14px;flex:none}
+#view .cx-entry .cx-top>div>small,.cx-meta{letter-spacing:.08em;color:var(--accent);font-weight:700;font-size:11px;margin-bottom:2px}
+#view .cx-entry .cx-action{border-top:1px solid var(--line);margin-top:12px;padding-top:11px}
+#view .cx-entry .cx-action .primary{min-width:42%}
+.cx-data{flex-wrap:wrap;font-size:13px;margin-top:12px;color:var(--sub)}
+.cx-data b{color:var(--ink)}
+#view .cx progress{height:6px;width:100%;display:block;margin:9px 0 12px}
+#view .cx-head{background:var(--hero);color:var(--hero-ink);border-color:var(--hero)}
+#view .cx-head .cx-data,#view .cx-head small{color:var(--hero-sub)}
+#view .cx-head :is(b,h2){color:var(--hero-ink)}
+#view .cx-head button,#view .cx-head select{background:transparent;color:var(--hero-ink);border-color:var(--hero-line)}
+#view .cx-head select{color-scheme:dark}
+#view .cx-head button.primary{background:#E3EEF7;color:#193047;font-weight:700}
+.cx-runbar{margin:16px 0 10px}
+.cx-runbar select,.cx-find select{flex:none;width:auto;max-width:43%;font-size:16px;min-height:46px;min-width:74px}
+.cx-runbar button,.cx-find input{flex:1;min-width:0;font-size:16px}
+#view .cx-summary>button,#view .cx-resume button,.cx .cx-due,#view .cx-inner>button.primary{display:block;width:100%;margin-top:12px}
+.cx-resume,.cx-due,.cx-find,.cx-meta{margin-bottom:10px}
+.cx-grid{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#view .cx-tile,#view .cx-item{width:100%;display:flex;align-items:center;text-align:left;gap:14px;line-height:1.45}
+#view .cx-tile{padding:15px 14px;border-color:var(--line)}
+.cx-tile span:nth-child(2),.cx-item span:first-child{flex:1;min-width:0}
+#view .cx-tile small,#view .cx-item small{margin-top:4px;font-size:12px}
+#view .cx-tile progress{height:4px;margin:8px 0 0}
+.cx-no{font-size:14px;color:var(--accent);background:var(--soft);border-radius:50%;width:36px;height:36px;display:grid;place-items:center;font-weight:700}
+.cx-found{margin:14px 0 4px}
+#view .cx-item{border:0;border-radius:0;border-top:1px solid var(--line);padding:14px 1px;font-size:16px}
+.cx-tile span:last-child,.cx-item span:last-child{font-size:24px;color:var(--sub)}
+#view .cx .cx-inner h3{margin-top:8px;font-size:20px}
+#view .cx-gap,.cx-detail{padding:18px 16px;border-radius:9px;background:var(--soft);margin:14px 0;font-size:clamp(22px,5vw,30px)}
+.cx-blank{display:inline-block;width:2.8em;max-width:50%;border-bottom:2px solid var(--accent);line-height:1.1}
+#view .cx-inner details{border-bottom:1px solid var(--line);margin:12px 0}
+#view .cx-inner .talk-cue details{border:0}
+#view .cx-inner .talk-grade{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#view .cx-inner .talk-grade button{padding:9px 3px;line-height:1.4;font-size:14px}
+#view .cx-inner .talk-grade:has(button:nth-child(2):last-child){grid-template-columns:1fr 1fr}
+.cx .cx-log{border-top:1px solid var(--line);padding:12px 0}
+.cx summary{cursor:pointer;min-height:44px;padding:10px 0}
+.cx-study .talk-sample .cx-audio{margin-bottom:10px}
+.cx-another{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:6px 0 12px;color:var(--ink);font-size:16px}
+.cx-another button{flex:none;font-size:14px}
+#view .word-use .cx-due{width:100%;margin:0 0 10px}
+#view .cx-study .talk-cue small{color:var(--hero-sub)}
+@media(max-width:690px){.cx-grid{grid-template-columns:1fr;gap:8px}#view .cx-tile{padding:12px}.cx-data{gap:6px;font-size:12px}}
+@media(max-width:365px){#view .cx-entry .cx-top button{padding-inline:7px;font-size:13px}#view .cx .cx-top h2{font-size:17px}.cx-runbar button{font-size:14px;padding-inline:7px}.cx-find{flex-wrap:wrap}.cx-top{gap:6px}}

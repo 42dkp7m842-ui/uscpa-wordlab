@@ -91,7 +91,7 @@ test('Fluency keeps pending updates out of a role play, recording or word drill 
  b.events.pointerdown();b.safe(true);b.doc.body.dataset={page:'live'};
  a.local.state.count=2;await a.click('同期を開始／今すぐ同期');
  b.advance(46000);await b.tick(45000);
- for(const page of ['live','talk','useWord','study']){
+ for(const page of ['live','talk','useWord','study','course']){
    b.doc.body.dataset.page=page;b.advance(6000);await b.tick(2500);
    assert.equal(b.reloads,0);assert.equal(b.local.state.count,1);
  }

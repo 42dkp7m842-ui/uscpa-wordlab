@@ -5,7 +5,7 @@ import {schedule} from './roadmap.js';
 import {topics} from './scenes.js';
 import {picture,settings} from './illustrations.js';
 
-export function createLive({state,save,esc,note,navigate,word}){
+export function createLive({backToCourse,state,save,esc,note,navigate,word}){
   const speech=createDictation();
   let room=null,form=null,controller=null,pending=false;
   const data=()=>state.roleplay??={cards:[],history:{}};
@@ -57,16 +57,16 @@ export function createLive({state,save,esc,note,navigate,word}){
     const {scene,questions,answers,done,aiUsed}=room,n=answers.length;
     const last=questions.at(-1),reviewed=data().history[scene.id];
     const exchange=answers.map((a,i)=>'<div class="live-pair"><span>'+esc(questions[i])+'</span><p>'+esc(a)+'</p></div>').join('');
-    const ready='<div class="talk-top"><small>'+esc(scene.place)+'</small>'+button('list','Exit')+'</div>';
+    const ready='<div class="talk-top"><small>'+esc(scene.place)+'</small>'+button(room.course?'return':'list','Exit')+'</div>';
     if(done){
       const prompt='Act as my conversation partner. My English level is '+state.level+'. Use short spoken American English. Role: '+scene.place+'. Situation: '+scene.context+' Start by saying “'+scene.line+'” and wait. Reply to what I actually say, one turn at a time. After three turns, tell me one thing I did well and one way to sound more natural. Let me retry with one changed detail. Use plain English.';
       return '<section class="live talk" lang="en">'+ready+'<h2>Try it one more time</h2>'+exchange+
         '<div class="talk-meaning"><small>'+(room.advice?'On-device AI · suggestion':'Practice tip')+'</small><p>'+esc(room.advice||coachTip(answers,scene))+'</p></div>'+
         (scene.model?'<details><summary>One way to start</summary><p class="talk-en">'+esc(scene.model)+'</p>'+button('listen','Listen','model')+'</details>':'')+
         '<p>Did you get your point across? Did your tone fit?</p>'+
-        (room.rated||reviewed?.day===localDay()||reviewed?.due>localDay()?'<p class="live-grade">Next review · '+esc(reviewed?.due)+'</p>':
+        (room.course?button('return','Back to practice →','',true):room.rated||reviewed?.day===localDay()||reviewed?.due>localDay()?'<p class="live-grade">Next review · '+esc(reviewed?.due)+'</p>':
           '<div class="talk-grade">'+button('rate','Not yet','0')+button('rate','With help','1')+button('rate','On my own','2',true)+'</div>')+
-        button('start','Try again',scene.id)+button('list','Other scenes')+
+        button('start','Try again',scene.id)+(room.course?'':button('list','Other scenes'))+
         '<details><summary>Practice with ChatGPT</summary><p>Use fictional details. Copy the prompt and paste it into ChatGPT.</p><textarea id="live-prompt" readonly aria-label="Role play prompt">'+esc(prompt)+'</textarea>'+button('prompt','Copy prompt')+' <a rel="noopener" href="https://chatgpt.com/" target="_blank">Open ChatGPT ↗</a></details></section>';
     }
     return '<section class="live talk" lang="en">'+ready+
@@ -77,7 +77,7 @@ export function createLive({state,save,esc,note,navigate,word}){
       (localSpeech()?button('dictate','Use mic'):'')+
       '<div role="status" id="live-status"></div>'+
       button('respond',n===2?'Review conversation':'Reply →','',true)+
-      '<div class="live-engine"><small>'+(aiUsed?'On-device AI · may make mistakes':'Keyword-based conversation')+'</small>'+
+      '<div class="live-engine"><small>'+(aiUsed?'On-device AI · may make mistakes':room.course?'Guided conversation':'Keyword-based conversation')+'</small>'+
       '<label hidden id="ai-choice"><input type="checkbox" id="live-ai" '+(room.ai?'checked':'')+'> Use on-device AI</label></div>'+
       '<small lang="ja">キーボードの音声入力は端末の設定に従います。架空の内容で練習してください。</small></section>';
   }
@@ -115,16 +115,18 @@ export function createLive({state,save,esc,note,navigate,word}){
     }
     r.answers=answers;r.aiUsed=!!line;
     if(last){r.done=true;r.advice=line}
-    else r.questions.push(line||nextLine(r.scene,answers,r.questions));
+    else r.questions.push(line||(r.course?(answers.length===1?r.scene.q1:r.scene.q2):nextLine(r.scene,answers,r.questions)));
     show();
   }
   async function click(el){
     const action=el.dataset.live,v=el.dataset.value,d=data();
-    if(!el.isConnected||pending&&action!=='list')return;
+    if(!el.isConnected||pending&&!['list','return'].includes(action))return;
     try{
+      if(action==='return'&&room?.course){leave();backToCourse();return}
       if(action==='home'){leave();navigate('home');return}
       if(action==='list'){leave();show();return}
       if(action==='start'){
+        if(room?.course){fromCourse(room.scene,room.ai);return}
         const scene=find(v);if(!scene)return;
         form=null;room={scene,answers:[],questions:[scene.line],done:false,ai:!!room?.ai};
       }else if(action==='add'||action==='edit'||action==='copy'){
@@ -176,5 +178,8 @@ export function createLive({state,save,esc,note,navigate,word}){
       show();
     }catch(error){note(error.message)}
   }
-  return {entry,render,click,mount,leave};
+  function fromCourse(scene,ai=false){
+    form=null;room={course:true,scene,answers:[],questions:[scene.line],ai};show();
+  }
+  return {entry,render,click,mount,leave,fromCourse};
 }
