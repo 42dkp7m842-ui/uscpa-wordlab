@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Grammar Lab — 会話とUSCPAの英文法",
+  "short_name": "Grammar Lab",
+  "description": "英文法を図解、発話とUSCPA読解で練習",
+  "start_url": "./",
+  "scope": "./",
+  "lang": "ja",
+  "display": "standalone",
+  "background_color": "#f7f6f1",
+  "theme_color": "#f7f6f1",
+  "icons": [
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
