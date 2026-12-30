@@ -69,3 +69,97 @@ export function graph(l){
  const t=signs[l.no];
  return t?`<div class="pairgram">${[0,2].map(i=>`<div><b>${t[i]}</b>${t[i+1]}</div>`).join('')}</div>`:'';
 }
+// Contrast one change at a time. Labels and SVG geometry are deliberately
+// independent of the decorative illustrations.
+const contrasts=[
+ [[1,9], '主語を替えると？',[
+  ['I','I order coffee.','自分が注文。動詞は原形。','I','order','coffee'],
+  ['She','She orders coffee.','彼女1人が主語なので orders。','She','orders','coffee'],
+  ['They','They order coffee.','複数の人たちなら order に戻る。','They','order','coffee']]],
+ [[2], '駅に着くとき at は必要？',[
+  ['arrive','I arrived at the station.','arrive は自動詞。駅を前置詞 at でつなぐ。','arrived','at','the station'],
+  ['reach','I reached the station.','reach はそのまま場所を続ける。','reached','→','the station']]],
+ [[5,96], '受け手と物の位置を替えると？',[
+  ['人が先','Send me the link.','受け手を先に置く。','Send','me','the link'],
+  ['物が先','Send the link to me.','物の後ろに to で宛先を足す。','Send','the link','to me']]],
+ [[15,12], '聞きたい人を替えると？',[
+  ['かけた人','Who called Jo?','主語が空欄。who がそこに入り、did は不要。','?','→','Jo'],
+  ['受けた人','Who did Jo call?','主語 Jo は残る。過去の印は did に移る。','Jo','→','?']]],
+ [[27,21,22,23], '同じ report で時間を切り替える',[
+  ['習慣','I write a report every day.','書くのは毎日の習慣。',[45,95,145,195,245]],
+  ['進行中',"I'm writing a report.",'今は書いている途中。', [109,182],'bar'],
+  ['過去','I wrote a report yesterday.','昨日書いたという出来事を伝える。',[70]],
+  ['現在完了',"I've written the report.",'今伝えたいのは、もう書き上がっていること。',[70,150],'to']]],
+ [[28], '9時に始めて、今は11時。どう伝える？',[
+  ['since',"I've been studying since nine.",'始めた時点を示す。9時からずっと勉強している。','9時','→','11時'],
+  ['for',"I've been studying for two hours.",'経過した時間を示す。2時間ずっと勉強している。','9時','2時間','11時']]],
+ [[33,32], '聞き手と共有できている？',[
+  ['初めて話す','I saw a dog.','どの犬かをまだ特定しない。','a dog','→','1匹の犬'],
+  ['同じ犬','The dog followed me.','さっきの犬だと共有できた。','the dog','→','その犬'],
+  ['種類全体','I like dogs.','犬全般なので複数形で冠詞なし。','dogs','→','犬全般']]],
+ [[38,31], '少しある？　ほとんどない？',[
+  ['a few','I have a few ideas.','数えられるアイデア。少しは浮かんでいる。','数','a few','少しある'],
+  ['few','I have few ideas.','アイデアがほとんどない。','数','few','ほぼない'],
+  ['a little','I have a little time.','数えない時間。少しなら余裕がある。','量','a little','少しある'],
+  ['little','I have little time.','時間がほとんどない。','量','little','ほぼない']]],
+ [[43,44], '印刷のルールを替えると？',[
+  ['必要','You must print it.','印刷する必要がある。','印刷','必須','省略不可'],
+  ['不要',"You don't have to print it.",'印刷しなくてもいい。','印刷','任意','省略可'],
+  ['禁止','You must not print it.','印刷してはいけない。','印刷','禁止','実行不可']]],
+ [[48,49,57], '主語を替えて同じ出来事を見る',[
+  ['能動','Mia signed the form.','ミアが署名した。Mia は行為者。','Mia','→','form'],
+  ['受動','The form was signed by Mia.','書類はミアによって署名された。行為者は同じ。','form','←','Mia']]],
+ [[54], 'stop の次を選ぶ',[
+  ['ing','I stopped running.','走っていたが、その動作をやめた。','走る','→','止まる'],
+  ['to','I stopped to rest.','休む目的で立ち止まった。','止まる','→','休む']]],
+ [[62,61], '原因と結果を入れ替える',[
+  ['because','We stayed in because it rained.','結論を先に述べて、理由を付ける。','家にいた','←','雨'],
+  ['so','It rained, so we stayed in.','原因を先に述べて、結果を付ける。','雨','→','家にいた']]],
+ [[76,71,75,77], 'パスがあれば必ず入れる？',[
+  ['if','You may enter if you have a pass.','パスがあれば入場可。持っていない場合はこの一文だけでは不明。','パスあり','→','入場可'],
+  ['only if','You may enter only if you have a pass.','入場できるならパスが必要。ほかの条件があるかもしれない。','入場可','→','パスあり'],
+  ['unless','You cannot enter unless you have a pass.','パスを持っていなければ入場不可。上の only if と同じ制限。','パスなし','→','入場不可']]],
+ [[72,73,74], '仮定する時点を動かそう',[
+  ['今の想像','If I had time, I would help.','今、時間があれば手伝うのに。had は今の現実から距離を置く形。','今','→','今'],
+  ['過去の想像','If I had had time, I would have helped.','あのとき時間があれば手伝ったのに。最初の had は完了の印、次の had は「時間があった」。','過去','→','過去'],
+  ['過去から今へ','If I had left earlier, I would be there now.','早く出ていたら、今ごろ着いているのに。条件は過去、結果は現在。','過去','→','今']]],
+ [[89], '3を含むのはどの範囲？',[
+  ['at least','We need at least three.','3以上。3ちょうどでもいい。',[3,4,5,6],'set'],
+  ['more than','We need more than three.','3より多い。3では足りない。',[4,5,6],'set'],
+  ['at most','We can take at most three.','最大3つ。3ちょうども含む。',[0,1,2,3],'set'],
+  ['fewer than','We have fewer than three.','3未満。3ちょうどを含まない。',[0,1,2],'set']]],
+ [[90,118], '15ドルからの値上げをどう表す？',[
+  ['by','The price rose by $5.','by は増加幅。15 ＋ 5 ＝ 20。','$15','＋ $5','$20'],
+  ['to','The price rose to $20.','to は到達点。変化後の価格を直接表す。','$15','→','$20'],
+  ['from','The price rose from $15 to $20.','from と to を組み合わせて両端を示す。','from $15','→','to $20']]],
+ [[93,92,94], '金曜は締切？　それとも継続の終点？',[
+  ['by','Please submit it by Friday.','金曜までに一度提出。色つきの日は今週の提出可能日の例。',[0,1,2,3,4],'week'],
+  ['until','Please keep it until Friday.','金曜が来るまで、途中で手放さず保管を続ける。','月曜','⟶','金曜'],
+  ['on','Please submit it on Friday.','提出日は金曜と指定。',[4],'week']]],
+ [[101], '短縮された語を聞き分ける',[
+  ["he's + 場所","He's at home.",'彼は家にいる。場所を結ぶ is。','He','is','at home'],
+  ["he's + 完了","He's gone home.",'彼はもう帰った。過去分詞と組む has。','He','has','gone home'],
+  ["he'd + 原形","He'd like some tea.",'彼は紅茶を希望している。would like で丁寧な希望。','He','would','like'],
+  ["he'd + 完了","He'd left by noon.",'正午までに出発していた。過去完了の had。','He','had','left']]],
+ [[107], '同じ used to の後ろに注目',[
+  ['昔の習慣','I used to work here.','以前はここで働いていた。','以前','work','今は違う'],
+  ['慣れ',"I'm used to working here.",'ここで働くことに今は慣れている。','今','working','慣れている']]],
+ [[111,112,113], '3人のうち、誰が来る？',[
+  ['except','Everyone except Jo is coming.','Jo だけが来ない。',['Mia','Lee'],'people'],
+  ['only','Only Jo is coming.','来るのは Jo だけ。',['Jo'],'people'],
+  ['everyone','Everyone is coming.','全員が来る。',['Mia','Jo','Lee'],'people'],
+  ['no one','No one is coming.','誰も来ない。',[],'people']]]
+];
+export const diagrams=contrasts.map(([ns,title,choices])=>({no:ns[0],title,count:choices.length,labels:choices.map(c=>c[0])}));
+export function contrast(no,choice=0){
+ const match=contrasts.find(([ns])=>ns.includes(no));if(!match)return '';
+ const [,title,options]=match;
+ const [,english,ja,a,b,c]=options[choice]||options[0];
+ let picture='';
+ if(!Array.isArray(a))picture=[a,b,c].map((p,i)=>`<span class="${i===1?'distinct':'part'}">${p}</span>`).join('');
+ else if(['set','people','week'].includes(b)){
+  const all=b==='set'?[0,1,2,3,4,5,6]:b==='week'?['月','火','水','木','金']:['Mia','Jo','Lee'];
+  picture=all.map((p,i)=>`<span class="${a.includes(b==='week'?i:p)?'hit':''}">${p}</span>`).join('');
+ }else picture=`<svg viewBox="0 0 300 48" class="timeline" aria-hidden="true"><path d="M10 14H290M150 0V24" stroke="currentColor" opacity=".5"/>${b?`<path d="M${a[0]} 14H${a[1]}" stroke="var(--accent)" stroke-linecap="round" stroke-width="${b==='bar'?12:4}"/>`:''}${(b==='bar'?[]:a).map(x=>`<circle cx="${x}" cy="14" r="5" fill="var(--hot)"/>`).join('')}<text x="45" y="40">過去</text><text x="150" y="40">今</text><text x="255" y="40">未来</text></svg>`;
+ return `<div class="tryout" data-diagram="${no}"><b>${title}</b><div class="chips">${options.map(([label],i)=>`<button class="chip" data-do="contrast" data-v="${i}" type="button" aria-pressed="${i===choice}">${label}</button>`).join('')}</div><div aria-live="polite"><div class="phrase"><p lang="en">${english}</p><button type="button" class="listen" aria-label="切り替えた英文を聞く" data-do="listen" data-v="${english}">${icon('play',18)}</button></div><div class="picture" aria-hidden="true">${picture}</div><div>${ja}</div></div></div>`;
+}

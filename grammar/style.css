@@ -139,7 +139,7 @@ summary::-webkit-details-marker{display:none}
 .contrast{border-top:1px solid var(--rule);margin-bottom:9px}
 .contrast summary,.info summary,.refresher summary{justify-content:space-between;color:var(--accent);min-height:48px}
 .contrast summary::after,.info summary::after,.refresher summary::after{content:'+';font:20px var(--mono)}
-details[open]>summary::after{content:'−'}
+details[open]:not(.chapter)>summary::after{content:'−'}
 .refresher{padding:2px 18px;margin-top:14px}
 .question{margin:15px 0;font-size:18px}
 .slots{padding:13px 0;border-bottom:1px dashed var(--muted);min-height:76px;margin-bottom:15px}
@@ -237,3 +237,21 @@ h2.caseq{font:600 18px/1.4 var(--jp);letter-spacing:0}
  .homegrid .list .row{gap:9px}
  .shortcuts .row{min-height:70px}
 }
+.tryout{margin:18px 0;padding:16px;border-radius:13px;background:var(--chip);font-size:14px}
+.tryout>.chips{margin:11px 0 3px}
+.tryout .chip{min-height:44px;border:1px solid var(--rule);padding:8px 12px}
+.tryout .chip[aria-pressed=false]{background:var(--surface);color:var(--ink)}
+.tryout .chip[aria-pressed=true]{border-color:var(--accent)}
+.tryout .phrase p{font-size:22px;line-height:1.28}
+.picture{display:flex;gap:5px;align-items:stretch;margin:5px 0 12px}
+.picture span{display:flex;align-items:center;justify-content:center;flex:1;min-width:0;min-height:39px;padding:5px 1px;line-height:1.45;text-align:center;border-radius:7px;color:var(--muted);border:1px solid var(--rule);font-weight:550}
+.picture .hit,.picture .distinct{background:var(--accent);color:var(--paper);border:1px solid var(--accent);font-weight:750}
+.picture .part{background:var(--surface);color:var(--ink)}
+.picture .timeline{background:var(--surface);margin:0;padding:9px}
+.viewed,.viewed>svg:last-child{color:var(--accent)}
+.caption{margin:12px 0}
+.diagramPage .tryout{margin:12px 0 20px}
+.diagramPage .tryout>b{font-size:17px}
+@media(min-width:710px){.diagramPage>div:first-child{position:sticky;top:20px}}
+@media(max-width:365px){.tryout{padding:11px}.tryout .chip{font-size:13px}.picture span{font-size:12px}}
+.translationFold{border:0;border-bottom:1px solid var(--rule);margin:6px 0 0}.feedback{scroll-margin-bottom:calc(90px + env(safe-area-inset-bottom))}

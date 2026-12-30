@@ -1,6 +1,6 @@
 import {chapters, lessons} from './course.js';
 import {cases} from './cases.js';
-import {icon,scene,art,graph} from './visual.js';
+import {icon,scene,art,graph,contrast,diagrams} from './visual.js';
 
 const $=s=>document.querySelector(s), main=$('#app');
 const KEY='grammar-lab-progress-v1', ID=new Map(lessons.map(l=>[l.id,l])), CASE=new Map(cases.map(c=>[c.id,c]));
@@ -97,7 +97,7 @@ const dayLabel=at=>at<=Date.now()?'復習待ち':date(at)===date()?'今日 '+new
 const labels=['もう一度','ヒントあり','自力で言えた'];
 const navItems=()=>tabs.map(([id,title])=>`<a href="#${id}" ${id===navKey()?'aria-current="page"':''}>${icon(id,21)}${title}</a>`).join('');
 let page='home',key='',currentFilter='すべて',query='',focusedChapter=-1,mode='case',subject='すべて',solo=null;
-function navKey(){return ['case','say','read','live'].includes(page)?'live':page==='map'?'map':page==='stats'?'stats':page==='guide'?'':'home'}
+function navKey(){return ['case','say','read','live','visual'].includes(page)?'live':page==='map'?'map':page==='stats'?'stats':page==='guide'?'':'home'}
 function chrome(){
  const dark=theme();
  $('#top').innerHTML=`<div class="bar"><a href="#home" class="brand"><img width="34" height="34" src="./icon.svg" alt="">GRAMMAR <span>LAB</span></a><div class="controls">${button('theme',icon(dark?'sun':'moon',21),'','action',`aria-label="${dark?'ライト':'ダーク'}モードに切り替え"`)}<a class="action" href="#guide" aria-label="使い方・設定">${icon('help',21)}</a></div></div>`;
@@ -115,7 +115,7 @@ function home(){
  return heading('今日のレッスン',dt.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'long'}).toUpperCase(),link('stats',`<b>${n}</b> / ${lessons.length} 完了${progress(n,lessons.length)}`,'miniProgress'))+
  `<div class="homegrid"><div>${box(art(scene(l),'wide')+body,'hero')}${today?'<p class="minor">今日の学習　'+today+' 回完了</p>':''}</div>
  <div class="stack">
- ${box(row('review','復習 '+wait+'件',wait?'期限の早い順に確認':'次回の予定と苦手な項目','stats')+row('live','会話の瞬発練習','相手の一言に、英語で返す','live/say')+row('file','USCPA 読解演習','FAR・REG・TCP・AUD','live/case'),'list shortcuts')}
+ ${box(row('review','復習 '+wait+'件',wait?'期限の早い順に確認':'次回の予定と苦手な項目','stats')+row('live','会話の瞬発練習','相手の一言に、英語で返す','live/say')+row('file','USCPA 読解演習','FAR・REG・TCP・AUD','live/case')+row('grid','図解で比べる','語順・時制・条件など '+diagrams.length+'テーマ','visual'),'list shortcuts')}
  <div><div class="between subhead"><h2>この先のレッスン</h2>${link('map','全12章 '+icon('chev',14),'textlink')}</div>
  ${box([...lessons.slice(l.no),...lessons.slice(0,l.no-1)].slice(0,3).map(lessonRow).join(''),'list')}</div>
  ${link('guide',icon('help',16)+' はじめての方へ・使い方と設定','textlink helpLink')}</div></div>`;
@@ -125,8 +125,15 @@ function lessonRow(l){
  return link('lesson/'+l.id,`<span class="number">${pad(l.no,3)}</span>${desc(l.title,l.en)}${starred(l)?icon('mark',15):''}${status?'<small class="label">'+status+'</small>':''}${icon('chev',16)}`,'row');
 }
 const chips=(arr,sel,action)=>`<div class="chips">${arr.map(t=>button(action,t,t,'chip',`aria-pressed="${sel===t}"`)).join('')}</div>`;
+function visual(){
+ const d=diagrams.find(x=>String(x.no)===key)||diagrams[0],l=lessons[d.no-1];
+ return heading('図解で比べる','VISUAL GRAMMAR　/　'+diagrams.length+' THEMES')+
+ `<div class="homegrid diagramPage"><div>${box(tag('タップして違いを確認')+contrast(d.no)+link('lesson/'+l.id,'対応レッスンで練習 '+icon('next',17),'btn primary'))}
+ <small class="caption">図の切り替えだけでは、学習記録や復習日は変わりません。</small></div>
+ <div><h2 class="labelhead">テーマを選ぶ</h2>${box(diagrams.map((ex,i)=>link('visual/'+ex.no,'<span class="number">'+pad(i+1)+'</span>'+desc(ex.title,ex.labels.join(' / '))+icon(ex===d?'check':'chev',16),'row'+(d===ex?' viewed':''))).join(''),'list')}</div></div>`;
+}
 function catalogue(){
- return heading('文法一覧','CURRICULUM　/　12 CHAPTERS')+
+ return heading('文法一覧','CURRICULUM　/　12 CHAPTERS',link('visual',icon('grid',16)+'図解','textlink'))+
  `<div class="search">${icon('search')}<input id="search" value="${esc(query)}" type="search" autocomplete="off" placeholder="現在完了、unless、期限…" aria-label="文法・英語・例文を検索"></div>
  ${chips(['すべて','未学習','復習待ち','苦手','保存済み'],currentFilter,'filter')}
  <div id="results">${results()}</div>`;
@@ -148,18 +155,19 @@ function phrase(t,cls=''){return `<div class="phrase ${cls}"><p lang="en">${esc(
 function chunks(l){return `<div class="chunks">${l.parts.map(p=>button('listen','<span lang="en">'+p.en+'</span><small>'+p.role+'</small>',p.en,p.focus?'chunk focus':'chunk')).join('')}</div>`}
 function explanation(l){
  return `${chunks(l)}<p class="translation">${l.ja}</p>${graph(l)}<p class="rule">${l.rule}</p>
+ ${contrast(l.no)}
  <details class="contrast"><summary>別の言い方と比べる</summary>${phrase(l.alt)}<p>${l.compare}</p></details>`;
 }
 function understand(l){
  return box(art(scene(l))+`<div class="pane">${tag('SCENE　/　相手の一言')}${phrase(l.cue,'cue')}<div class="between">${tag('YOUR TURN　/　文のしくみ')}${say(l.en,'全文')}</div>
- ${explanation(l)}<small>色のついたまとまりが今回のポイント。タップすると音が聞けます。</small></div>`,'flush');
+ ${explanation(l)}<small>文のまとまりをタップすると、音声を聞けます。</small></div>`,'flush');
 }
 function build(l,s){
  const ready=s.chosen.length===s.bank.length,ok=ready&&s.chosen.every((v,i)=>i===v),end=s.show;
  return box(`${tag('BUILD　/　英文を組み立てる')}<h2 class="question">${l.ja}</h2>
  <p class="minor">例文と同じ順にタップ。選んだ語を押すと戻せます。</p>
  <div class="slots" aria-label="作った英文" aria-live="polite">${s.chosen.map((v,i)=>button('remove',esc(l.parts[v].en),i,'word placed',end?'disabled':'')).join('')}${!ready?'<span class="empty">…</span>':''}</div>
- <div class="choices">${s.bank.map(v=>button('place',esc(l.parts[v].en),v,'word',s.chosen.includes(v)||end?'disabled':'')).join('')}</div>
+ <div class="choices" ${end?'hidden':''}>${s.bank.map(v=>button('place',esc(l.parts[v].en),v,'word',s.chosen.includes(v)||end?'disabled':'')).join('')}</div>
  ${end?`<div class="feedback ${ok?'':'retry'}" role="status"><b>${ok?'例文と一致しました':'例文の語順を確認しましょう'}</b>${chunks(l)}<p>${l.rule}</p>${say(l.en,'全文を聞く')}</div>`:
  `<div class="between">${button('retry','最初から','','textlink')}${button('showBuild','例文を確認','','textlink')}</div>
  ${s.tried&&!ok?'<p class="minor" role="status">例文とは違う語順です。手がかりを見て、もう一度。</p><p class="rule">'+l.parts.map(p=>p.role).join(' → ')+'</p>':''}
@@ -177,7 +185,7 @@ function reading(l,s,isCase=false){
  <p class="passage ${isCase?'casepass':''}" lang="en">${show?marked(l.passage):plain(l.passage)}</p>
  <h2 class="question ${isCase?'caseq':''}">${esc(l.question)}</h2>
  <div class="options">${s.options.map((n,i)=>button('answer',`<span>${'ABC'[i]}</span><strong>${esc(list[n])}</strong>${show&&(!n||n===s.answer)?icon(n?'cross':'check'):''}`,n,'option '+(show?(n===0?'correct':n===s.answer?'incorrect':''):''),show?'disabled':'')).join('')}</div>
- ${show?`<div role="status" class="feedback ${s.answer?'retry':''}"><b>${s.answer?'もう一度、色のついた箇所に注目':'正解'}　·　${l.right}</b><p>${l.why}</p></div>
+ ${show?`<div role="status" class="feedback ${s.answer?'retry':''}"><b>${s.answer?'もう一度、色のついた箇所に注目':'正解'}　·　${l.right}</b><p>${l.why}</p></div><details class="contrast translationFold"><summary>日本語訳を確認する</summary><p>${l.meaning}</p></details>
  <div class="between">${isCase?link('lesson/'+lessons[l.no-1].id,'文法を確認する '+icon('chev',14),'textlink'):''}
  </div>${wordSearch(l.passage)}`:''}`);
 }
@@ -219,7 +227,7 @@ function practice(){
  const preview=oral?'場面を変えて、英語で一言返します。':current?'短い資料から条件を拾う、オリジナルの英文3択です。':'一文の意味を日本語の2択で確認します。';
  return heading('実践','PRACTICE')+`<div class="segments">${[['case','長文読解'],['read','短文読解'],['say','会話']].map(([id,t])=>link('live/'+id,t,id===mode?'on':'')).join('')}</div>
  ${oral?'':chips(['すべて','FAR','REG','TCP','AUD'],subject,'subject')}
- <div class="homegrid"><div>${box(art(oral?2:1)+`<div class="pane">${tag(oral?'SPEAKING':(subject==='すべて'?'USCPA':subject)+'　/　READING')}<h2>${oral?'会話の瞬発練習':current?'資料と設問を読む':'一文の意味をつかむ'}　${list.length}題</h2><p>${preview}</p>${link(mode+'/'+orderByPractice[0].id,'1問練習する'+icon('next'),'btn primary')}<small>未実施を優先。単独練習は復習日を変更しません。</small></div>`,'flush')}</div><div>${current?box(list.map(l=>{
+ <div class="homegrid"><div>${box(art(oral?2:current?1:3)+`<div class="pane">${tag(oral?'SPEAKING':(subject==='すべて'?'USCPA':subject)+'　/　READING')}<h2>${oral?'会話の瞬発練習':current?'資料と設問を読む':'一文の意味をつかむ'}　${list.length}題</h2><p>${preview}</p>${link(mode+'/'+orderByPractice[0].id,'1問練習する'+icon('next'),'btn primary')}<small>未実施を優先。単独練習は復習日を変更しません。</small></div>`,'flush')}</div><div>${current?box(list.map(l=>{
   const r=latest(l.id,'case');return link('case/'+l.id,`<span class="number">${l.subject}</span>${desc(l.title,l.signal)}${r?(r.read?icon('check',17):'<small>再挑戦</small>'):''}${icon('chev',16)}`,'row');
  }).join(''),'list'):chapters.map(c=>{
   const items=list.filter(l=>l.chapter===c.index);if(!items.length)return '';
@@ -256,10 +264,12 @@ function guide(){
  `<div class="stack" id="embedded-user-guide">
  ${fold('最初の1日　目安10分',`<ol>
  <li>「今日」から1レッスン。英語を聞いたら、色のついた部分をタップして、語順と意味を確認します。</li>
- <li>例文を組み立て、USCPAの英文を1問読みます。色がついた根拠を声に出してください。「単語帳で調べる」で、該当する英単語を Word Lab で検索できます。</li>
+ <li>例文を組み立て、USCPAの英文を1問読みます。色がついた根拠を声に出してください。必要なときは「日本語訳を確認する」を開きます。「単語帳で調べる」で、該当する英単語を Word Lab で検索できます。</li>
  <li>相手の一言に自分で返します。答えの丸暗記は不要です。同じ文法で意味を伝えられたかを自己評価します。</li>
  <li>残り時間は「実践」で会話を1問、または短い資料を1題。翌日以降は復習を優先します。</li></ol>${link('lesson/'+nextLesson().id,'レッスンへ '+icon('next',16),'textlink')}`,true)}
- ${fold('目的別の近道・文法用語',`<p>最初は01〜03章の語順・質問・時間から。文法名が分からないときは例文の語で検索できます。</p>
+ ${fold('目的別の近道・文法用語',`<p>「図解で比べる」でボタンを選ぶと、英文・図・解説が変わります。音声ボタンで違いを聞き、意味を自分の言葉で説明してみてください。記録を付けたいときは「対応レッスンで練習」へ進みます。</p>
+ ${row('grid','図解で比べる','文法を一つずつ切り替えて試す','visual')}
+ <p>最初は01〜03章の語順・質問・時間から。文法名が分からないときは例文の語で検索できます。</p>
  ${row('live','会話を続けたい','依頼・省略・言い直し','lesson/speech-2')}
  ${row('file','USCPAの設問に慣れたい','EXCEPT・部分否定・時点','lesson/exam-1')}
  ${row('clock','時制のイメージをつかむ','過去形・現在完了の違い','lesson/time-7')}
@@ -276,7 +286,7 @@ function guide(){
  <p class="minor" id="offline">${offline}</p><p>文法の記録はこの端末のブラウザ内に保存します。別の端末やSafariとホーム画面版で記録が分かれることがあります。自動同期はありません。機種変更やサイトデータ削除の前に書き出してください。</p>
  <div class="tools">${button('export','JSONに保存')}${button('import','記録を復元')}</div><small>復元は確認後、このアプリの記録と設定を置き換えます。既存の単語帳や会話アプリには影響しません。</small>`)}
  <div><h2 class="labelhead">関連アプリ</h2>${box(ext('../','USCPA Word Lab')+ext('../fluency/','FLUENCY LAB')+ext('../../uscpa-knowledge-lab/','USCPA Knowledge Lab')+ext('../../study-os/daily-guide.html#apps','DAILY GUIDE'),'list')}</div>
- ${fold('教材の範囲・参考資料・更新履歴',`<p>2026年12月30日 · v1.0　全12章120項目、会話と短文各120問、資料読解12問。初回は通信できる状態で起動します。</p><p>日常会話と業務・試験の読解を対象に、基礎から発展までを選んだ独自教材です。設問はすべて自作で、公式問題の再現や法律・会計処理の解説ではありません。米国英語を基本にしています。</p>
+ ${fold('教材の範囲・参考資料・更新履歴',`<p>2026年12月30日 · v1.1　「今日」と「文法一覧」から見られる図解を20テーマ追加。各図の英文を切り替えて再生できます。短文120問と資料12問の解答後に日本語訳を開けます。一覧の開閉記号も整理しました。前の版が表示されるときはオンラインで一度閉じ、開き直してください。記録の移行は不要です。</p><p>2026年12月30日 · v1.0　全12章120項目、会話と短文各120問、資料読解12問。初回は通信できる状態で起動します。</p><p>日常会話と業務・試験の読解を対象に、基礎から発展までを選んだ独自教材です。設問はすべて自作で、公式問題の再現や法律・会計処理の解説ではありません。米国英語を基本にしています。</p>
  ${ext('https://learnenglish.britishcouncil.org/free-resources/grammar','British Council · 文法項目')}
  ${ext('https://dictionary.cambridge.org/us/grammar/british-grammar/','Cambridge · 英文法と会話')}
  ${ext('https://www.aicpa-cima.com/resources/article/learn-what-is-tested-on-the-cpa-exam','AICPA · 試験の形式と範囲')}
@@ -334,7 +344,7 @@ async function record(btn){
 }
 function showPage(scroll=true){
  const l=ID.get(key);chrome();
- const views={home,map:catalogue,stats,guide,live:practice};
+ const views={home,map:catalogue,stats,guide,live:practice,visual};
  if(Object.hasOwn(views,page))main.innerHTML=views[page]();
  else if(l&&page==='lesson')main.innerHTML=lesson(l);
  else if(l&&page==='done')main.innerHTML=finish(l);
@@ -373,6 +383,18 @@ document.addEventListener('click',ev=>{
   state.theme=a==='theme'?(theme()?'light':'dark'):'auto';save();chrome();if(a==='systemTheme')toast('端末の配色に合わせました');return;
  }
  if(a==='listen'){if(recording)return toast('先に録音を止めてください');listen(v);return}
+ if(a==='contrast'){
+  const demo=b.closest('[data-diagram]');if(!demo)return;
+  stopAudio();
+  const wrap=document.createElement('div');wrap.innerHTML=contrast(+demo.dataset.diagram,n);
+  const fresh=wrap.firstElementChild;
+  if(fresh){
+   const controls=demo.querySelectorAll('button[data-do="contrast"]');
+   controls.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)));
+   demo.querySelector('[aria-live]').innerHTML=fresh.querySelector('[aria-live]').innerHTML;
+  }
+  return;
+ }
  if(a==='record'){record(b);return}
  if(a==='mark'){
   state.marks=state.marks.includes(v)?state.marks.filter(x=>x!==v):[...state.marks,v];

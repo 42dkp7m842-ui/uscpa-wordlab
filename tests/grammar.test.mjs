@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {lessons,chapters} from '../grammar/course.js';
 import {cases} from '../grammar/cases.js';
-import {icon,graph,scene,art} from '../grammar/visual.js';
+import {icon,graph,scene,art,contrast,diagrams} from '../grammar/visual.js';
 const read=p=>fs.readFileSync(new URL('../grammar/'+p,import.meta.url),'utf8');
 
 test('Every lesson has an annotated model, unrevealed evidence and a spoken transfer task',()=>{
@@ -19,7 +19,7 @@ test('Every lesson has an annotated model, unrevealed evidence and a spoken tran
   assert.ok(!/[\u200B-\u200D\uFEFF]/.test(JSON.stringify(l)));
  }
  for(const r of [...cases,...lessons]){
-  assert.ok(r.question&&r.right&&r.wrong&&r.right!==r.wrong&&r.why);
+  assert.ok(r.meaning&&r.question&&r.right&&r.wrong&&r.right!==r.wrong&&r.why);
   assert.match(r.passage,/\[.+?\]/);
   assert.ok(['FAR','REG','TCP','AUD'].includes(r.subject));
  }
@@ -32,7 +32,7 @@ function mount(snapshot=null){
  function element(name){return els[name]??={innerHTML:'',focus(){},pause(){},remove(){},scrollIntoView(){},setAttribute(){},querySelector:element,addEventListener(k,cb){events[name+k]=cb}}}
  let now=Date.parse('2026-12-30T04:00:00Z');
  const ctx={
-  chapters,lessons,cases,icon,graph,art,scene,
+  chapters,lessons,cases,icon,graph,art,scene,contrast,diagrams,
   document:{querySelector:element,documentElement:{dataset:{}},addEventListener(k,cb){events[k]=cb}},
   window:{addEventListener(k,cb){events[k]=cb},scrollTo(){}},location:{hash:'',replace(h){this.hash=h}},
   matchMedia:()=>({matches:false}),setInterval(){},navigator:{},setTimeout(){},clearTimeout(){},
@@ -57,7 +57,7 @@ test('All 120 lesson flows and 252 independent practice items render, answer and
   assert.match(click('answer',0),/<mark>/);assert.match(click('next'),/SPEAK/);
   click('peek');click('rate',2);assert.ok(state.records[item.id].level===1);
   assert.match(go('done/'+item.id),/レッスン完了/);
-  go('read/'+item.id);assert.match(click('answer',1),/<mark>/);
+  assert.ok(!go('read/'+item.id).includes(item.meaning));const answered=click('answer',1);assert.ok(answered.includes(item.meaning));assert.match(answered,/<mark>/);
   go('say/'+item.id);click('peek');assert.match(click('rate',1),/次の1問/);
  }
  for(const item of cases){go('case/'+item.id);assert.match(click('answer',2),/<mark>/)}
@@ -93,4 +93,24 @@ test('Storage protection, bookmarks, validation and keyword lookup',()=>{
  m.go('map');m.events['#appinput']({target:{id:'search',value:'unless'}});assert.match(m.els['#results'].innerHTML,/if-5/);
  assert.throws(()=>m.validate({v:1,log:[]}));
  const protectedApp=mount('{');protectedApp.go('lesson/time-7');assert.equal(protectedApp.getSaved(),'{');
+});
+test('20 visual contrasts, all variants, and no scoring on preview',()=>{
+ const m=mount();assert.equal(diagrams.length,20);
+ for(const d of diagrams){
+  const html=m.go('visual/'+d.no);
+  assert.ok(html.includes('data-diagram="'+d.no+'"'));
+  assert.ok(html.includes('href="#lesson/'+lessons[d.no-1].id+'"'));
+  const variants=new Set();
+  for(let j=0;j<d.count;j++){
+   const svg=contrast(d.no,j);
+   assert.equal(svg.match(/aria-pressed="true"/g).length,1);
+   assert.doesNotMatch(svg,/undefined|NaN/);
+   variants.add(svg.match(/<p lang="en">([^<]+)/)[1]);
+  }
+  assert.equal(variants.size,d.count);
+ }
+ assert.equal(m.getSaved(),undefined);
+ assert.ok(contrast(89,0).includes('class="hit">3</span>'));
+ assert.ok(!contrast(89,1).includes('class="hit">3</span>'));
+ assert.equal(Object.keys(m.state.sessions).length,0);
 });
