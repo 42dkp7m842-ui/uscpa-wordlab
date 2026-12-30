@@ -100,7 +100,7 @@ let page='home',key='',currentFilter='すべて',query='',focusedChapter=-1,mode
 function navKey(){return ['case','say','read','live','visual'].includes(page)?'live':page==='map'?'map':page==='stats'?'stats':page==='guide'?'':'home'}
 function chrome(){
  const dark=theme();
- $('#top').innerHTML=`<div class="bar"><a href="#home" class="brand"><img width="34" height="34" src="./icon.svg" alt="">GRAMMAR <span>LAB</span></a><div class="controls">${button('theme',icon(dark?'sun':'moon',21),'','action',`aria-label="${dark?'ライト':'ダーク'}モードに切り替え"`)}<a class="action" href="#guide" aria-label="使い方・設定">${icon('help',21)}</a></div></div>`;
+ $('#top').innerHTML=`<div class="bar"><a href="#home" class="brand"><img width="34" height="34" src="./icon-192.png?v=3" alt="">GRAMMAR <span>LAB</span></a><div class="controls">${button('theme',icon(dark?'sun':'moon',21),'','action',`aria-label="${dark?'ライト':'ダーク'}モードに切り替え"`)}<a class="action" href="#guide" aria-label="使い方・設定">${icon('help',21)}</a></div></div>`;
  $('#nav').innerHTML=navItems();
 }
 function home(){
@@ -286,7 +286,7 @@ function guide(){
  <p class="minor" id="offline">${offline}</p><p>文法の記録はこの端末のブラウザ内に保存します。別の端末やSafariとホーム画面版で記録が分かれることがあります。自動同期はありません。機種変更やサイトデータ削除の前に書き出してください。</p>
  <div class="tools">${button('export','JSONに保存')}${button('import','記録を復元')}</div><small>復元は確認後、このアプリの記録と設定を置き換えます。既存の単語帳や会話アプリには影響しません。</small>`)}
  <div><h2 class="labelhead">関連アプリ</h2>${box(ext('../','USCPA Word Lab')+ext('../fluency/','FLUENCY LAB')+ext('../../uscpa-knowledge-lab/','USCPA Knowledge Lab')+ext('../../study-os/daily-guide.html#apps','DAILY GUIDE'),'list')}</div>
- ${fold('教材の範囲・参考資料・更新履歴',`<p>2026年12月30日 · v1.1　「今日」と「文法一覧」から見られる図解を20テーマ追加。各図の英文を切り替えて再生できます。短文120問と資料12問の解答後に日本語訳を開けます。一覧の開閉記号も整理しました。前の版が表示されるときはオンラインで一度閉じ、開き直してください。記録の移行は不要です。</p><p>2026年12月30日 · v1.0　全12章120項目、会話と短文各120問、資料読解12問。初回は通信できる状態で起動します。</p><p>日常会話と業務・試験の読解を対象に、基礎から発展までを選んだ独自教材です。設問はすべて自作で、公式問題の再現や法律・会計処理の解説ではありません。米国英語を基本にしています。</p>
+ ${fold('教材の範囲・参考資料・更新履歴',`<p>2026年12月30日 · v1.1.1　アイコンを濃紺の背景に白いGと金色の本を配したデザインに変更。学習・保存の仕様変更なし。通常の操作は不要です。ホーム画面に追加し直す場合は、先に元のアプリで「JSONに保存」を実行してください。</p><p>2026年12月30日 · v1.1　「今日」と「文法一覧」から見られる図解を20テーマ追加。各図の英文を切り替えて再生できます。短文120問と資料12問の解答後に日本語訳を開けます。一覧の開閉記号も整理しました。前の版が表示されるときはオンラインで一度閉じ、開き直してください。記録の移行は不要です。</p><p>2026年12月30日 · v1.0　全12章120項目、会話と短文各120問、資料読解12問。初回は通信できる状態で起動します。</p><p>日常会話と業務・試験の読解を対象に、基礎から発展までを選んだ独自教材です。設問はすべて自作で、公式問題の再現や法律・会計処理の解説ではありません。米国英語を基本にしています。</p>
  ${ext('https://learnenglish.britishcouncil.org/free-resources/grammar','British Council · 文法項目')}
  ${ext('https://dictionary.cambridge.org/us/grammar/british-grammar/','Cambridge · 英文法と会話')}
  ${ext('https://www.aicpa-cima.com/resources/article/learn-what-is-tested-on-the-cpa-exam','AICPA · 試験の形式と範囲')}
