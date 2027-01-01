@@ -255,3 +255,18 @@ h2.caseq{font:600 18px/1.4 var(--jp);letter-spacing:0}
 @media(min-width:710px){.diagramPage>div:first-child{position:sticky;top:20px}}
 @media(max-width:365px){.tryout{padding:11px}.tryout .chip{font-size:13px}.picture span{font-size:12px}}
 .translationFold{border:0;border-bottom:1px solid var(--rule);margin:6px 0 0}.feedback{scroll-margin-bottom:calc(90px + env(safe-area-inset-bottom))}
+
+
+/* 2027.01 UI refinement — appearance only; native scrolling and saved state preserved. */
+button,a,summary{touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:700px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,summary{transition:none!important}}
+/* Grammar Lab: textbook editorial style, clear exercise controls */
+.card:not(.flush,.hero,.list,.chapter,.info,.refresher),.heroText,.pane{border-radius:14px}
+.hero{border-radius:16px}
+.heroText h1,.lessonTitle{line-height:1.35;overflow-wrap:anywhere}
+.pane p,.chunk.focus{line-height:1.85}
+.heroText .primary,.pane>.primary,.feedback+.primary,.segments+.primary{min-height:48px;border-radius:10px}
+#nav a{border-radius:8px}
+#nav a[aria-current]{box-shadow:inset 0 -2px var(--accent)}
