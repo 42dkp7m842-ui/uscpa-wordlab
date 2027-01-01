@@ -114,6 +114,7 @@ function home(){
  return heading('今日のレッスン',dt.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'long'}).toUpperCase(),link('stats',`<b>${n}</b> / ${lessons.length} 完了${progress(n,lessons.length)}`,'miniProgress'))+
  `<div class="grammar-week" aria-label="直近7日間のレッスン完了数">${indices(7).map(i=>{const at=dayAt(i-6),total=state.log.filter(e=>e.kind==='lesson'&&date(e.at)===date(at)).length;return `<div class="${total?'practiced':''}" aria-label="${date(at)} 完了${total}回"><small>${i===6?'今日':'日月火水木金土'[new Date(at).getDay()]}</small><b>${total||'–'}</b></div>`}).join('')}</div><div class="homegrid"><div>${box(body+art(scene(l),'wide'),'hero')}${today?'<p class="minor">今日の学習　'+today+' 回完了</p>':''}</div>
  <div class="stack">
+ <study-switch current="grammar"></study-switch>
  ${box(row('review','復習 '+wait+'件',wait?'期限の早い順に確認':'次回の予定と苦手な項目','stats')+row('live','会話の瞬発練習','相手の一言に、英語で返す','live/say')+row('file','USCPA 読解演習','FAR・REG・TCP・AUD','live/case')+row('grid','図解で比べる','語順・時制・条件など '+diagrams.length+'テーマ','visual'),'list shortcuts')}
  <div><div class="between subhead"><h2>この先のレッスン</h2>${link('map','全12章 '+icon('chev',14),'textlink')}</div>
  ${box([...lessons.slice(l.no),...lessons.slice(0,l.no-1)].slice(0,3).map(lessonRow).join(''),'list')}</div>
@@ -285,7 +286,7 @@ function guide(){
  <p class="minor" id="offline">${offline}</p><p>文法の記録はこの端末のブラウザ内に保存します。別の端末やSafariとホーム画面版で記録が分かれることがあります。自動同期はありません。機種変更やサイトデータ削除の前に書き出してください。</p>
  <div class="tools">${button('export','JSONに保存')}${button('import','記録を復元')}</div><small>復元は確認後、このアプリの記録と設定を置き換えます。既存の単語帳や会話アプリには影響しません。</small>`)}
  <div><h2 class="labelhead">関連アプリ</h2>${box(ext('../','USCPA Word Lab')+ext('../fluency/','FLUENCY LAB')+ext('../../uscpa-knowledge-lab/','USCPA Knowledge Lab')+ext('../../study-os/daily-guide.html#apps','DAILY GUIDE'),'list')}</div>
- ${fold('教材の範囲・参考資料・更新履歴',`<p>2026年12月30日 · v1.1.1　アイコンを濃紺の背景に白いGと金色の本を配したデザインに変更。学習・保存の仕様変更なし。通常の操作は不要です。ホーム画面に追加し直す場合は、先に元のアプリで「JSONに保存」を実行してください。</p><p>2026年12月30日 · v1.1　「今日」と「文法一覧」から見られる図解を20テーマ追加。各図の英文を切り替えて再生できます。短文120問と資料12問の解答後に日本語訳を開けます。一覧の開閉記号も整理しました。前の版が表示されるときはオンラインで一度閉じ、開き直してください。記録の移行は不要です。</p><p>2026年12月30日 · v1.0　全12章120項目、会話と短文各120問、資料読解12問。初回は通信できる状態で起動します。</p><p>日常会話と業務・試験の読解を対象に、基礎から発展までを選んだ独自教材です。設問はすべて自作で、公式問題の再現や法律・会計処理の解説ではありません。米国英語を基本にしています。</p>
+ ${fold('教材の範囲・参考資料・更新履歴',`<p>2027年1月2日 · v1.2　「教材を切り替える」から単語帳・英会話・USCPA論点演習を開けます。ほかの教材から「再開」を選ぶと、このブラウザで直近に取り組んだ未完了レッスンの続きに戻ります。実践の単発問題と録音は対象外です。オンラインで再読み込みしてください。</p><p>2026年12月30日 · v1.1.1　アイコンを濃紺の背景に白いGと金色の本を配したデザインに変更。学習・保存の仕様変更なし。通常の操作は不要です。ホーム画面に追加し直す場合は、先に元のアプリで「JSONに保存」を実行してください。</p><p>2026年12月30日 · v1.1　「今日」と「文法一覧」から見られる図解を20テーマ追加。各図の英文を切り替えて再生できます。短文120問と資料12問の解答後に日本語訳を開けます。一覧の開閉記号も整理しました。前の版が表示されるときはオンラインで一度閉じ、開き直してください。記録の移行は不要です。</p><p>2026年12月30日 · v1.0　全12章120項目、会話と短文各120問、資料読解12問。初回は通信できる状態で起動します。</p><p>日常会話と業務・試験の読解を対象に、基礎から発展までを選んだ独自教材です。設問はすべて自作で、公式問題の再現や法律・会計処理の解説ではありません。米国英語を基本にしています。</p>
  ${ext('https://learnenglish.britishcouncil.org/free-resources/grammar','British Council · 文法項目')}
  ${ext('https://dictionary.cambridge.org/us/grammar/british-grammar/','Cambridge · 英文法と会話')}
  ${ext('https://www.aicpa-cima.com/resources/article/learn-what-is-tested-on-the-cpa-exam','AICPA · 試験の形式と範囲')}
@@ -350,11 +351,16 @@ function showPage(scroll=true){
  else if(l&&['say','read'].includes(page))main.innerHTML=drill(l);
  else if(page==='case'&&CASE.has(key))main.innerHTML=drill(CASE.get(key));
  else main.innerHTML=home();
+ if(['lesson','done','live','read','say','case'].includes(page))main.insertAdjacentHTML('beforeend','<study-switch current="grammar"></study-switch>');
  main.className=['lesson','done','guide','case','read','say'].includes(page)?'narrow':'';
  if(scroll){window.scrollTo(0,0);main.focus({preventScroll:true})}
 }
 function route(){
  clearAudio();solo=null;
+ if(location.hash==='#continue'){
+  const unfinished=active();
+  history.replaceState(null,'',location.pathname+location.search+(unfinished?'#lesson/'+unfinished.id:'#home'));
+ }
  const dest=location.hash.slice(1).split('/');
  page=dest[0]||'home';key=dest[1]||'';
  if(page==='live'&&['say','read','case'].includes(key))mode=key;

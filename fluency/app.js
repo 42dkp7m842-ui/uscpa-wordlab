@@ -357,7 +357,16 @@ document.addEventListener('click',async e=>{const courseButton=e.target.closest(
  }}catch(err){note(err.message)}
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>note('オフライン準備が完了していません'));
-save();draw();
+function restoreFromLab(){
+ if(location.hash!=='#continue')return draw();
+ history.replaceState(null,'',location.pathname+location.search);
+ const [where]=window.studyVoice?.(state)||[];
+ if(where==='course')return course.back();
+ if(where==='guided'&&todayPlan(state).resumed)return course.guide(todayPlan(state));
+ if(where==='talk'||where==='study')page=where;
+ draw();
+}
+save();restoreFromLab();
 
 window.LearningSyncAdapter=window.makeLearningSyncAdapter('fluency',KEY,()=>state,[],v=>v&&v.version===1&&Array.isArray(v.added)&&Array.isArray(v.log)&&v.review&&typeof v.review==='object'&&Array.isArray(v.exams)&&Array.isArray(v.measurements)&&Array.isArray(v.toeicScores));
 import('../cloud-sync.mjs').catch(e=>console.warn('Cloud Sync preview unavailable',e));

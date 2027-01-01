@@ -29,12 +29,12 @@ test('Every lesson has an annotated model, unrevealed evidence and a spoken tran
 function mount(snapshot=null){
  const els={},events={},memory=new Map();
  if(snapshot!==null)memory.set('grammar-lab-progress-v1',snapshot);
- function element(name){return els[name]??={innerHTML:'',focus(){},pause(){},remove(){},scrollIntoView(){},setAttribute(){},querySelector:element,addEventListener(k,cb){events[name+k]=cb}}}
+ function element(name){return els[name]??={innerHTML:'',insertAdjacentHTML(where,html){assert.equal(where,'beforeend');this.innerHTML+=html},focus(){},pause(){},remove(){},scrollIntoView(){},setAttribute(){},querySelector:element,addEventListener(k,cb){events[name+k]=cb}}}
  let now=Date.parse('2026-12-30T04:00:00Z');
  const ctx={
   chapters,lessons,cases,icon,graph,art,scene,contrast,diagrams,
   document:{querySelector:element,documentElement:{dataset:{}},addEventListener(k,cb){events[k]=cb}},
-  window:{addEventListener(k,cb){events[k]=cb},scrollTo(){}},location:{hash:'',replace(h){this.hash=h}},
+  window:{addEventListener(k,cb){events[k]=cb},scrollTo(){}},location:{hash:'',pathname:'/grammar/',search:'',replace(h){this.hash=h}},history:{replaceState(a,b,url){ctx.location.hash=new URL(url,'https://example.com').hash}},
   matchMedia:()=>({matches:false}),setInterval(){},navigator:{},setTimeout(){},clearTimeout(){},
   Date:class extends Date {constructor(...a){super(...(a.length?a:[now]))}static now(){return now}},
   localStorage:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>{assert.equal(k,'grammar-lab-progress-v1');memory.set(k,v)}}
@@ -82,7 +82,7 @@ test('Incorrect order, saved place, missed item, due-first review and interval p
 });
 test('Offline app manifest and service worker do not affect other applications',async()=>{
  const m=JSON.parse(read('manifest.webmanifest'));assert.equal(m.scope,'./');assert.equal(m.start_url,'./');assert.equal(m.id,'./');
- const names=[],handlers={},cache={addAll:async reqs=>{for(const r of reqs){const p=new URL(r.url).pathname.slice('/grammar/'.length);assert.ok(read(p||'index.html').length)}}};
+ const names=[],handlers={},cache={addAll:async reqs=>{for(const r of reqs){const path=new URL(r.url).pathname;assert.ok(path==='/study-switch.js'||path.startsWith('/grammar/'));const p=path==='/study-switch.js'?'../study-switch.js':path.slice('/grammar/'.length);assert.ok(read(p||'index.html').length)}}};
  const ctx={URL,Request,self:{registration:{scope:'https://example.com/grammar/'},addEventListener:(k,f)=>handlers[k]=f,skipWaiting(){},clients:{claim(){}}},caches:{open:async()=>cache,keys:async()=>['grammar-lab-shell-old','uscpa-fluency-shell','study-os-v1'],delete:t=>names.push(t)}};
  vm.runInNewContext(read('sw.js'),ctx);
  await handlers.install({waitUntil:x=>x});await handlers.activate({waitUntil:x=>x});assert.deepEqual(names,['grammar-lab-shell-old']);
@@ -113,4 +113,11 @@ test('20 visual contrasts, all variants, and no scoring on preview',()=>{
  assert.ok(contrast(89,0).includes('class="hit">3</span>'));
  assert.ok(!contrast(89,1).includes('class="hit">3</span>'));
  assert.equal(Object.keys(m.state.sessions).length,0);
+});
+test('Switching back from another lab selects the last unfinished lesson',()=>{
+ const m=mount();m.go('lesson/base-1');m.click('next');
+ const back=mount(m.getSaved());
+ assert.match(back.go('continue'),/BUILD/);
+ assert.equal(back.state.sessions['base-1'].pos,1);
+ assert.match(mount().go('continue'),/今日のレッスン/);
 });
