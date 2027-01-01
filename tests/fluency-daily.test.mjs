@@ -141,6 +141,7 @@ test('Daily manual, display version and offline shell agree',()=>{
   assert.match(index,/英語で会話練習 v29/);
   assert.match(index,/最初の1日　10分でここまで/);
   assert.match(index,/style.css\?v=29/);
-  assert.match(sw,/v41-english-scenes/);
+  assert.match(sw,/uscpa-fluency-shell-v46-responsive/);
+  assert.match(index,/2027年1月1日 更新 · v32/);
   for(const name of ['daily','situational-english','context-ja','scene-ja','first-phrases'])assert.ok(sw.includes('./fluency/'+name+'.js'));
 });

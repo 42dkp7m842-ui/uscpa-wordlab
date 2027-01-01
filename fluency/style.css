@@ -409,3 +409,22 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 main>nav button{border-radius:8px}
 main>nav button[aria-current=true]{box-shadow:inset 0 2px var(--accent)}
 #view :is(.talk-cue,.talk-sample,.live-card) p{line-height:1.7;overflow-wrap:anywhere}
+
+/* 2027-01-01 · Accessible interaction / responsive polish */
+/* Readable action states; no motion for users who request it. */
+button:enabled:active,a[role="button"]:active{filter:brightness(.92)}
+button:disabled,[aria-disabled="true"]{cursor:not-allowed}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(pointer:coarse){
+ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),select,textarea{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){button,a,summary{transition:none!important;animation:none!important}}
+
+#view .day-guide>button.primary{min-height:50px;font-size:16px;line-height:1.45;margin-block:6px 12px;white-space:normal}
+#view .day-title h2{font-size:clamp(19px,4vw,28px);line-height:1.4;overflow-wrap:anywhere}
+.day-steps li{min-height:48px}
+.day-steps b{font-size:14px;line-height:1.45}
+.day-steps small,.day-note{font-size:13px;line-height:1.6}
+#view .talk-grade button{min-height:48px;white-space:normal;line-height:1.4}
+#view .talk :is(.talk-en,.talk-cue,.talk-sample){overflow-wrap:anywhere}
+@media(max-width:430px){.day-bar{align-items:flex-start}.day-title>div{min-width:0}.day-cost{font-size:13px}#view .talk-grade{gap:6px}}

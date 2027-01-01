@@ -110,5 +110,7 @@ test('The offline shell includes every speaking deck, imports and guides',()=>{
   assert.ok(sw.includes('./fluency/'+src));
   for(const [,dep] of read('fluency/'+src).matchAll(/from '\.\/([^']+)'/g))assert.ok(sw.includes('./fluency/'+dep.split('?')[0]));
  }
- assert.match(read('fluency/index.html'),/app.js\?v=29/);
+ const app=read('fluency/index.html').match(/src="\.\/app\.js\?v=(\d+)"/);
+ assert.ok(app,'Versioned app entry point');
+ assert.ok(sw.includes('./fluency/app.js'),'Current app entry in offline shell');
 });

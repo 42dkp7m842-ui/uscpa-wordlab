@@ -270,3 +270,21 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .heroText .primary,.pane>.primary,.feedback+.primary,.segments+.primary{min-height:48px;border-radius:10px}
 #nav a{border-radius:8px}
 #nav a[aria-current]{box-shadow:inset 0 -2px var(--accent)}
+
+/* 2027-01-01 · Accessible interaction / responsive polish */
+/* Readable action states; no motion for users who request it. */
+button:enabled:active,a[role="button"]:active{filter:brightness(.92)}
+button:disabled,[aria-disabled="true"]{cursor:not-allowed}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(pointer:coarse){
+ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),select,textarea{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){button,a,summary{transition:none!important;animation:none!important}}
+
+.heroText .primary{min-height:50px;font-size:16px;line-height:1.5;white-space:normal}
+.heroText .lead{overflow-wrap:anywhere;text-wrap:balance}
+.choices button,.segments button{min-height:46px;white-space:normal;line-height:1.5}
+.pane .feedback{overflow-wrap:anywhere;line-height:1.7}
+.hero .art.wide{border-radius:0 0 14px 14px}
+@media(max-width:430px){.heroText,.pane{padding:17px}.lead.long{font-size:clamp(23px,7vw,32px)}.choices{gap:8px}.choices button{padding:10px 12px}}
+@media(min-width:710px) and (max-width:849px){.heroText .lead{font-size:clamp(27px,4vw,34px)}.homegrid>div{min-width:0}}
