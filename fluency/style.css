@@ -392,3 +392,20 @@ body[data-page=study] #view .english{font-size:clamp(20px,4.8vw,28px);margin:14p
 #view .cx .cx-inner>.primary{display:block;width:100%;margin-top:10px}
 #view .cx .cx-inner [data-course="rate"]{margin:0}
 #view .talk .talk-grade+.talk-meaning{margin-top:20px}
+
+
+/* 2027.01 UI refinement — appearance only; native scrolling and saved state preserved. */
+button,a,summary{touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:700px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,summary{transition:none!important}}
+/* Fluency Lab: action-first focus and clear speaking controls */
+.fl-compact-mission .mission-heading{line-height:1.45}
+.fl-compact-mission .mission-metrics{border-radius:12px}
+.fl-compact-mission .mission-metrics strong,.todaymetric strong,.trendmetrics strong{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.studio-panel,.talk-preview,.live-recommend,.live-card{border-radius:12px}
+#view .talk>button.primary,#view .talk-start button{min-height:48px;border-radius:10px}
+.road-course button,.talk-grade button{min-height:44px;border-radius:9px}
+main>nav button{border-radius:8px}
+main>nav button[aria-current=true]{box-shadow:inset 0 2px var(--accent)}
+#view :is(.talk-cue,.talk-sample,.live-card) p{line-height:1.7;overflow-wrap:anywhere}
