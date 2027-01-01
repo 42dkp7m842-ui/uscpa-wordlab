@@ -291,3 +291,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid cur
 
 /* Product experience · 2027-01-01 */
 .heroText .lesson-objective{font-size:clamp(20px,4vw,28px);line-height:1.4;letter-spacing:-.025em;margin:18px 0 10px}.heroText .leadline{padding:14px 0;margin-bottom:14px;border-block:1px solid color-mix(in srgb,currentColor 16%,transparent)}.heroText .leadline .lead{font-size:clamp(21px,4vw,32px);font-weight:550;line-height:1.35;margin:0;text-wrap:pretty}
+
+/* Task flow refinement */
+.lesson-progress{display:grid;gap:8px;margin:12px 0;font-size:14px}.lesson-progress progress{width:100%;height:8px;accent-color:#4c9687}

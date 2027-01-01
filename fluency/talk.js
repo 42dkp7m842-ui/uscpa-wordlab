@@ -51,8 +51,8 @@ export function createTalk({nextLesson,state,save,esc,note,navigate}){
     return {s,id,t,r,index,v,blind,a:blind?v.trial:t.scenes[i],b};
   }
   function gradeRow(hint){
-    return '<div class="talk-grade">'+grades.map((g,i)=>hint&&i===2?'':button('grade-'+i,g,i===2)).join('')+'</div>'+
-      (hint?'<small>You used a hint or saw the example first.</small>':'');
+    return '<section class="talk-assessment"><h3>How did your response go?</h3><p>Choose the level of help you needed.</p><div class="talk-grade" role="group" aria-label="Self assessment">'+grades.map((g,i)=>hint&&i===2?'':button('grade-'+i,g,i===2)).join('')+'</div>'+
+      (hint?'<small>You used a hint or saw the example first.</small>':'')+'</section>';
   }
   function translation(parts,allowOpen=true){
     const paragraphs=parts.filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('');

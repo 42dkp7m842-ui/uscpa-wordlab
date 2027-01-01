@@ -204,7 +204,7 @@ function lesson(l){
  const buttonNext=end?nextBtn(s.pos+1===seq.length?'結果を確認':stepLabels[seq[s.pos+1]]+'に進む'):'';
  return `<div class="between">${back('home','今日へ')}${tag((s.review?'REVIEW':'LESSON')+'　'+pad(l.no,3))}${mark(l)}</div>
  <h1 class="lessonTitle">${l.title}</h1>
- <div class="progress">${seq.map((n,i)=>`<span class="${s.pos>=i?'on':''}" ${s.pos===i?'aria-current="step"':''}>${i+1}　${stepLabels[n]}</span>`).join('')}</div>
+ <div class="lesson-progress"><b>ステップ ${s.pos+1} / ${seq.length} · ${stepLabels[step]}</b><progress value="${s.pos}" max="${seq.length}" aria-label="完了した学習ステップ"></progress></div><div class="progress">${seq.map((n,i)=>`<span class="${s.pos>=i?'on':''}" ${s.pos===i?'aria-current="step"':''}>${i+1}　${stepLabels[n]}</span>`).join('')}</div>
  ${[understand,build,reading,speak][step](l,s)}
  ${buttonNext}
  ${step!==0?`<details class="card refresher" id="refresh"><summary>解説を見直す</summary>${explanation(l)}</details>`:''}
