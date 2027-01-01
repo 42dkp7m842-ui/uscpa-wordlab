@@ -1,4 +1,4 @@
-const VERSION='grammar-lab-shell-20270101.1';
+const VERSION='grammar-lab-shell-20270101.2';
 const ASSETS=['./','index.html','app.js','course.js','cases.js','visual.js','style.css','icon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','stories.webp','manifest.webmanifest'];
 const paths=new Set(ASSETS.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install', event=>event.waitUntil((async()=>{

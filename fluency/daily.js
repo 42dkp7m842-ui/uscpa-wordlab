@@ -133,8 +133,8 @@ export function dailyHome(state) {
   const status = finished ? '直近7日で会話を練習した日　'+p.days+'日' : phase + '　残り約'+remaining+'分';
   const intro = '<section class="day-guide"><div class="day-bar"><b>今日の練習</b><div>'+time+week+'</div></div>'+
     '<div class="day-title">'+picture(scene,true)+'<div><small>'+status+'</small><h2'+(!finished&&(current||blind)?' lang="en"':'')+'>'+headline+'</h2></div></div>'+
-    '<ol class="day-steps">'+(p.talkFirst?talk+practice:practice+talk)+'</ol>'+
     (finished?'':'<button type="button" class="primary" data-a="guided">'+label+'　→</button>')+
+    '<ol class="day-steps">'+(p.talkFirst?talk+practice:practice+talk)+'</ol>'+
     '<p class="day-note">'+next+'</p></section>';
   const studiedCount = topics.filter(t=>records[t.id]).length;
   const progress = stages.map((name,i)=>{
