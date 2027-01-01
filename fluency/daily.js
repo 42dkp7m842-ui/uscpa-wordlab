@@ -133,6 +133,7 @@ export function dailyHome(state) {
   const status = finished ? '直近7日で会話を練習した日　'+p.days+'日' : phase + '　残り約'+remaining+'分';
   const intro = '<section class="day-guide"><div class="day-bar"><b>今日の練習</b><div>'+time+week+'</div></div>'+
     '<div class="day-title">'+picture(scene,true)+'<div><small>'+status+'</small><h2'+(!finished&&(current||blind)?' lang="en"':'')+'>'+headline+'</h2></div></div>'+
+    '<div class="practice-progress"><div><span>表現</span><b>'+cardDone+' / '+cardTotal+'</b><progress max="'+Math.max(1,cardTotal)+'" value="'+cardDone+'" aria-label="表現の進捗"></progress></div><div><span>会話</span><b>'+talkDone+' / '+talkTotal+'</b><progress max="'+Math.max(1,talkTotal)+'" value="'+talkDone+'" aria-label="会話の進捗"></progress></div></div>'+
     (finished?'':'<button type="button" class="primary" data-a="guided">'+label+'　→</button>')+
     '<ol class="day-steps">'+(p.talkFirst?talk+practice:practice+talk)+'</ol>'+
     '<p class="day-note">'+next+'</p></section>';

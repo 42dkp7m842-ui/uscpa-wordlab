@@ -107,9 +107,8 @@ function home(){
  const l=nextLesson(),s=state.sessions[l.id],n=done().length,wait=due().length,c=chapters[l.chapter],dt=new Date(),review=s?.review||(!s&&rec(l)?.due<=Date.now());
  const today=state.log.filter(e=>date(e.at)===date()&&e.kind==='lesson').length;
  const action=s?'続きから始める':review?'復習を始める':n===lessons.length?'もう一度練習する':'レッスンを始める';
- const body=`<div class="heroText"><div class="between">${tag((s?'RESUME':review?'REVIEW':'LESSON')+' '+pad(l.no,3)+'　/　'+c.title)}${mark(l)}</div>
- <div class="leadline"><h2 lang="en" class="lead ${l.en.length>29?'long':''}">${review||s?esc(l.prompt):l.parts.map(p=>p.focus?'<i>'+p.en+'</i>':p.en).join(' ')}</h2>${say(review||s?l.prompt:l.en)}</div>
- <p class="subtitle">${l.title}</p>
+ const body=`<div class="heroText"><div class="between">${tag((s?'途中から':review?'期限の復習':'次のレッスン')+' '+pad(l.no,3)+'　/　'+c.title)}${mark(l)}</div>
+ <h2 class="lesson-objective">${esc(l.title)}</h2><div class="leadline"><p lang="en" class="lead ${l.en.length>29?'long':''}">${review||s?esc(l.prompt):l.parts.map(p=>p.focus?'<i>'+p.en+'</i>':p.en).join(' ')}</p>${say(review||s?l.prompt:l.en)}</div>
  ${link('lesson/'+l.id,action+icon('next'),'btn primary')}
  <div class="steps">${s?'次は「'+stepLabels[order(s)[s.pos]]+'」から':review?'お手本を見ずに、まず一言':'図解　›　語順　›　読解　›　発話'} <span>約 ${review?3:5} 分</span></div></div>`;
  return heading('今日のレッスン',dt.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'long'}).toUpperCase(),link('stats',`<b>${n}</b> / ${lessons.length} 完了${progress(n,lessons.length)}`,'miniProgress'))+

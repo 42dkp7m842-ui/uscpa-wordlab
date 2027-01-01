@@ -288,3 +288,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid cur
 .hero .art.wide{border-radius:0 0 14px 14px}
 @media(max-width:430px){.heroText,.pane{padding:17px}.lead.long{font-size:clamp(23px,7vw,32px)}.choices{gap:8px}.choices button{padding:10px 12px}}
 @media(min-width:710px) and (max-width:849px){.heroText .lead{font-size:clamp(27px,4vw,34px)}.homegrid>div{min-width:0}}
+
+/* Product experience · 2027-01-01 */
+.heroText .lesson-objective{font-size:clamp(20px,4vw,28px);line-height:1.4;letter-spacing:-.025em;margin:18px 0 10px}.heroText .leadline{padding:14px 0;margin-bottom:14px;border-block:1px solid color-mix(in srgb,currentColor 16%,transparent)}.heroText .leadline .lead{font-size:clamp(21px,4vw,32px);font-weight:550;line-height:1.35;margin:0;text-wrap:pretty}
