@@ -283,7 +283,28 @@ html[data-cpa-theme=dark] .wordlab-resources .resource-drawer,html[data-cpa-them
 #use-word{margin:6px 0 12px;min-height:44px}
 #flashcard.flipped~.show-text{display:none}
 #word-show-text{width:100%;font-size:12px;min-height:40px}
-</style></head>
+</style><style id="ui-refinement-202701">
+/* 2027.01 UI refinement — appearance only; native scrolling and saved state preserved. */
+button,a,summary{touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:700px){input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,summary{transition:none!important}}
+/* Word Lab: study focus and legible review hierarchy */
+html:not([data-cpa-theme=dark]){--shadow:0 3px 14px rgba(20,34,55,.065)}
+.wordlab-brand-name{letter-spacing:.075em}
+.panel{border-radius:14px}
+#word-ret-header{border-radius:14px}
+.wordlab-ret-value strong,.stat .v,.wr-panel .wr-top strong,.study-counts b{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.compact-zone .flipcard .front,.compact-zone .flipcard .back{border-radius:14px}
+.compact-zone .flipcard .term{line-height:1.25;overflow-wrap:anywhere}
+.compact-zone .rating button{min-height:48px;border-radius:10px}
+#subjectbar .subject-pill{border-radius:10px}
+.word-row summary{min-height:44px;line-height:1.55}
+.word-en{overflow-wrap:anywhere}
+#nav .tab,.mobile-bottom .tab{border-radius:8px}
+@media(max-width:690px){.compact-study .title-row h2{line-height:1.4}.compact-zone .rating{gap:5px}.wordlab-resources{line-height:1.6}}
+</style>
+</head>
 <body><style id="embedded-user-guide-css">#embedded-user-guide{max-width:900px;width:calc(100% - 24px);margin:10px auto 16px;border:1px solid #8887;border-radius:14px;padding:0 12px;color:inherit;background:transparent;box-sizing:border-box;text-align:left;font-size:14px;line-height:1.7}#embedded-user-guide summary{cursor:pointer;min-height:44px;padding:12px 4px;font-weight:750;color:inherit;box-sizing:border-box;white-space:normal}#embedded-user-guide .ug-title{display:block;font-size:11px;letter-spacing:.08em;opacity:.8;font-weight:600}#embedded-user-guide h2{font-size:20px;color:inherit;margin:12px 0 8px}#embedded-user-guide p{color:inherit;margin:8px 0 14px}#embedded-user-guide .ug-chapter{border:1px solid #8885;border-radius:10px;margin:8px 0;background:transparent;padding:0 10px;color:inherit}#embedded-user-guide .ug-chapter summary{font-size:14px}#embedded-user-guide ol{margin:0 0 12px;padding-left:1.4em}#embedded-user-guide li{margin:8px 0;color:inherit;overflow-wrap:anywhere}#embedded-user-guide .ug-note{font-size:12px;opacity:.85}#embedded-user-guide .ug-content{padding-bottom:10px}</style>
 
 <header><div class="headin"><div class="brandrow"><div class="brand"><span class="wordlab-brand-small">USCPA</span><span class="wordlab-brand-name">WORD LAB</span></div><div class="learning-cloud-tools"><button id="learning-cloud-check" type="button">クラウド確認</button><small id="learning-cloud-status" role="status" aria-live="polite">未接続</small></div></div><p class="wordlab-subtitle">VOCABULARY &amp; RETENTION</p></div></header>
