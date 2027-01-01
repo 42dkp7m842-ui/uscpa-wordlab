@@ -112,7 +112,7 @@ function home(){
  ${link('lesson/'+l.id,action+icon('next'),'btn primary')}
  <div class="steps">${s?'次は「'+stepLabels[order(s)[s.pos]]+'」から':review?'お手本を見ずに、まず一言':'図解　›　語順　›　読解　›　発話'} <span>約 ${review?3:5} 分</span></div></div>`;
  return heading('今日のレッスン',dt.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'long'}).toUpperCase(),link('stats',`<b>${n}</b> / ${lessons.length} 完了${progress(n,lessons.length)}`,'miniProgress'))+
- `<div class="homegrid"><div>${box(body+art(scene(l),'wide'),'hero')}${today?'<p class="minor">今日の学習　'+today+' 回完了</p>':''}</div>
+ `<div class="grammar-week" aria-label="直近7日間のレッスン完了数">${indices(7).map(i=>{const at=dayAt(i-6),total=state.log.filter(e=>e.kind==='lesson'&&date(e.at)===date(at)).length;return `<div class="${total?'practiced':''}" aria-label="${date(at)} 完了${total}回"><small>${i===6?'今日':'日月火水木金土'[new Date(at).getDay()]}</small><b>${total||'–'}</b></div>`}).join('')}</div><div class="homegrid"><div>${box(body+art(scene(l),'wide'),'hero')}${today?'<p class="minor">今日の学習　'+today+' 回完了</p>':''}</div>
  <div class="stack">
  ${box(row('review','復習 '+wait+'件',wait?'期限の早い順に確認':'次回の予定と苦手な項目','stats')+row('live','会話の瞬発練習','相手の一言に、英語で返す','live/say')+row('file','USCPA 読解演習','FAR・REG・TCP・AUD','live/case')+row('grid','図解で比べる','語順・時制・条件など '+diagrams.length+'テーマ','visual'),'list shortcuts')}
  <div><div class="between subhead"><h2>この先のレッスン</h2>${link('map','全12章 '+icon('chev',14),'textlink')}</div>

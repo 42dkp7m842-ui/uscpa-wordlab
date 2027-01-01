@@ -434,3 +434,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid cur
 
 /* Task flow refinement */
 .talk-assessment{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:14px;margin-top:16px}.talk-assessment h3{font-size:1rem;margin:0 0 6px}.talk-assessment p{font-size:14px;margin:0 0 12px}
+
+/* 2027.01 · workspace */
+.day-guide .day-bar{align-items:start;flex-wrap:wrap;gap:8px}.day-guide .practice-pace{margin:0;padding:0;border:0;background:none;color:inherit}.practice-pace summary{cursor:pointer;min-height:44px;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:12px;font-size:14px}.practice-pace>div{display:flex;gap:8px;margin-block:10px;flex-wrap:wrap}.day-guide .practice-pace select{min-height:44px;font-size:16px}.day-guide .day-title h2{font-size:clamp(24px,5vw,34px);letter-spacing:-.025em;line-height:1.25}.day-guide .practice-progress{gap:18px;padding-block:12px}.day-guide button[data-a=guided]{min-height:52px;font-size:16px;border-radius:14px}

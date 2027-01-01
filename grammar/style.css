@@ -294,3 +294,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid cur
 
 /* Task flow refinement */
 .lesson-progress{display:grid;gap:8px;margin:12px 0;font-size:14px}.lesson-progress progress{width:100%;height:8px;accent-color:#4c9687}
+
+/* 2027.01 · workspace */
+.grammar-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:4px 0 18px}.grammar-week div{display:grid;justify-items:center;gap:3px;padding:8px 0;border-radius:12px;background:color-mix(in srgb,currentColor 5%,transparent)}.grammar-week small{font-size:13px}.grammar-week b{font-size:16px}.grammar-week div.practiced{background:#185c50;color:white}.grammar-week div:last-child{box-shadow:inset 0 0 0 1.5px currentColor}
